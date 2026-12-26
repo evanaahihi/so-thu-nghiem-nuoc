@@ -65,7 +65,7 @@
       dec: 2, mdl: { NT: 0.035, NM: 0.03 }, ccs: 2, spike: 1,
       congThuc: "C = C đo × Vđm / V mẫu trước chiết",
       goiY: "Chọn V mẫu theo nồng độ dự đoán: 0,025–0,080 mg/L lấy 400 mL; 0,08–0,40 lấy 250 mL; 0,4–2,0 lấy 100 mL.",
-      duongChuan: { a: 0.18718, b: 0.00438, nguon: "BCTN 26101903" },
+      duongChuan: { a: 0.18718, b: 0.00438, nguon: "BCTN cũ" },
       fields: [F("vm", "V mẫu trước chiết (mL)", 100), F("ch1", "CHCl₃ lần 1 (mL)", "", tuyChon), F("ch2", "CHCl₃ lần 2 (mL)", "", tuyChon), F("ch3", "CHCl₃ lần 3 (mL)", "", tuyChon),
         F("mb", "Methylene xanh (mL)", "", tuyChon), F("rua", "DD rửa (mL)", "", tuyChon), F("vpt", "V mẫu đem PT (mL)", "", tuyChon), F("vdm", "V định mức (mL)", 100)],
       qc: { NT: { blank: 0.035, ccs: [80, 120], sp: pm(97.5, 17.08), rpd: 8.07 }, NM: { blank: 0.03, ccs: [80, 120], sp: [81, 115], rpd: 9 } }

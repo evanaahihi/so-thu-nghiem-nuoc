@@ -1,7 +1,8 @@
 /**
  * Nối web nhập liệu với Google Sheet. Cách cài: xem README.md.
- * Script phải tạo từ chính Google Sheet: Tiện ích mở rộng > Apps Script.
+ * Tạo ở một dự án riêng tại script.google.com để không ảnh hưởng script có sẵn trong Sheet.
  */
+var SHEET_ID = '';              // ID Google Sheet, là đoạn giữa /d/ và /edit trong link
 var TEN_SHEET = 'Trang tính1';  // sheet chứa danh sách mẫu; không thấy thì dùng sheet đầu tiên
 var FOLDER_ID = '';             // ID thư mục Drive chứa BCTN và BBXLM; để trống nếu không cần nút mở biểu mẫu
 
@@ -37,7 +38,13 @@ function doPost(e) {
 
 function tra_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function chuan_(s) { return String(s).normalize('NFC').toUpperCase().replace(/\s+/g, ' ').trim(); }
-function sheet_() { var ss = SpreadsheetApp.getActiveSpreadsheet(); return ss.getSheetByName(TEN_SHEET) || ss.getSheets()[0]; }
+function file_() {
+  if (SHEET_ID) return SpreadsheetApp.openById(SHEET_ID);
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) throw new Error('Chưa điền SHEET_ID ở đầu file');
+  return ss;
+}
+function sheet_() { var ss = file_(); return ss.getSheetByName(TEN_SHEET) || ss.getSheets()[0]; }
 
 function bang_() {
   var sh = sheet_(), v = sh.getDataRange().getValues(), cot = {}, dau = v[0].map(chuan_);
@@ -70,7 +77,7 @@ function hoanThanh_(b) {
   try {
     var t = bang_(), c = t.cot[b.column];
     if (c === undefined) throw new Error('Sheet không có cột ' + b.column);
-    var ten = 'KQ ' + b.column, ss = SpreadsheetApp.getActiveSpreadsheet(), kq = ss.getSheetByName(ten), daCo = false;
+    var ten = 'KQ ' + b.column, ss = file_(), kq = ss.getSheetByName(ten), daCo = false;
     if (kq && kq.getLastRow() > 1) daCo = kq.getRange(2, 2, kq.getLastRow() - 1, 1).getValues().some(function (r) { return String(r[0]) === String(b.batch); });
     var hang = [];
     b.codes.forEach(function (m) {

@@ -31,6 +31,7 @@ function doPost(e) {
     var b = JSON.parse(e.postData.contents), p = PropertiesService.getScriptProperties(), pin = p.getProperty('PIN');
     if (!pin || String(b.pin) !== pin) return tra_({ ok: false, error: 'SAI_MA' });
     if (b.action === 'list') return tra_({ ok: true, samples: danhSach_(), links: JSON.parse(p.getProperty('LINKS') || '{}') });
+    if (b.action === 'dashboard') return tra_(tongHop_(JSON.parse(p.getProperty('LINKS') || '{}')));
     if (b.action === 'complete') return tra_(hoanThanh_(b));
     return tra_({ ok: false, error: 'Yêu cầu không hợp lệ' });
   } catch (x) { return tra_({ ok: false, error: String(x.message || x) }); }
@@ -68,6 +69,52 @@ function danhSach_() {
   }
   return thuTu.map(function (k) { return kq[k]; });
 }
+
+/** Toàn bộ mẫu và kết quả cho trang dashboard. Chỉ đọc. */
+function tongHop_(links) {
+  var b = bang_(), ss = file_(), mui = ss.getSpreadsheetTimeZone(), theoMa = {}, mau = [], kq = [];
+  var cotNgay = -1;
+  b.v[0].map(chuan_).forEach(function (d, i) { if (cotNgay < 0 && /^NGÀY( NHẬN)?( MẪU)?$/.test(d)) cotNgay = i; });
+  for (var r = 1; r < b.v.length; r++) {
+    var ma = String(b.v[r][b.ma]).trim();
+    if (!ma) continue;
+    var x = theoMa['_' + ma];
+    if (!x) { x = theoMa['_' + ma] = { code: ma, name: '', ngay: '', cts: {} }; mau.push(x); }
+    if (!x.name && b.ten >= 0) x.name = String(b.v[r][b.ten]).trim();
+    if (!x.ngay && cotNgay >= 0) x.ngay = ngay_(b.v[r][cotNgay], mui);
+    Object.keys(b.cot).forEach(function (k) {
+      var o = b.v[r][b.cot[k]];
+      if (typeof o === 'boolean') x.cts[k] = o && x.cts[k] !== 0 ? 1 : 0;
+    });
+  }
+  Object.keys(b.cot).forEach(function (k) {
+    var sh = ss.getSheetByName('KQ ' + k);
+    if (!sh || sh.getLastRow() < 2) return;
+    var v = sh.getDataRange().getValues(), d = v[0].map(String), c = function (t) { return d.indexOf(t); };
+    var cKq = c('Kết quả báo cáo'), cMa = c('Mã mẫu'), cQc = c('Đánh giá QC'), cuoi = {};
+    if (cKq < 0) d.forEach(function (t, i) { if (cKq < 0 && t.indexOf('Kết quả (') === 0) cKq = i; });
+    if (cKq < 0 || cMa < 0) return;
+    v.slice(1).forEach(function (h) {
+      var m = String(h[cMa]).trim();
+      if (!theoMa['_' + m] || h[cKq] === '') return;
+      cuoi['_' + m] = { cot: k, code: m, kq: typeof h[cKq] === 'number' ? String(h[cKq]).replace('.', ',') : String(h[cKq]).trim(), nhan: ngay_(h[c('Ngày nhận mẫu')], mui), ngay: ngay_(h[c('Ngày thử nghiệm')], mui), th: String(h[c('Người thực hiện')] || ''), qc: cQc >= 0 && String(h[cQc]).indexOf('không đạt') >= 0 ? 1 : 0 };
+    });
+    Object.keys(cuoi).forEach(function (m) { kq.push(cuoi[m]); });
+  });
+  // Ngày nhận: cột ngày trong Sheet, rồi 6 số đầu của mã mẫu (năm tháng ngày), rồi ngày nhận đã nhập trên web
+  mau.forEach(function (x) { if (!x.ngay) x.ngay = ngayTuMa_(x.code); });
+  kq.forEach(function (h) { var x = theoMa['_' + h.code]; if (!x.ngay) x.ngay = h.nhan; });
+  return { ok: true, mau: mau, kq: kq, links: links };
+}
+function hopLe_(n, t, d) { var x = new Date(Date.UTC(n, t - 1, d)); return x.getUTCMonth() === t - 1 && x.getUTCDate() === d ? x.toISOString().slice(0, 10) : ''; }
+function ngay_(x, mui) {
+  if (Object.prototype.toString.call(x) === '[object Date]') return isNaN(x) ? '' : Utilities.formatDate(x, mui, 'yyyy-MM-dd');
+  var s = String(x === undefined ? '' : x).trim(), m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return hopLe_(+m[1], +m[2], +m[3]);
+  m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);
+  return m ? hopLe_(+m[3], +m[2], +m[1]) : '';
+}
+function ngayTuMa_(ma) { var m = ma.match(/^(2\d)(\d\d)(\d\d)\d{2}(?!\d)/); return m ? hopLe_(2000 + +m[1], +m[2], +m[3]) : ''; }
 
 function hoanThanh_(b) {
   if (!COT[b.column] || !Array.isArray(b.codes) || !b.codes.length || !Array.isArray(b.rows) || !b.rows.length || !Array.isArray(b.headers) || !b.batch) throw new Error('Dữ liệu gửi lên chưa đủ');

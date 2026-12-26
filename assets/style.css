@@ -74,3 +74,27 @@ table.bm sub,table.bm sup{font-size:.65em;line-height:0}
 .xoay{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap}
 .cham{background:#fff3b0;border-radius:2px;outline-offset:0;min-width:3em;display:inline-block}
 @media(max-width:640px){.chan>div{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem}.chan p{grid-column:1/-1;margin:0}.chan .nut{padding:.4rem .2rem;width:auto;margin:0}.chan .nut.chinh{grid-column:1/-1}.xem button{padding:.4rem .7rem}}
+.muc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;margin-bottom:1.25rem}
+.muc a{background:var(--giay);border:1px solid var(--ke);border-radius:8px;padding:1rem 1.1rem;text-decoration:none;color:inherit;display:grid;gap:.1rem;align-content:start}
+.muc a:hover{border-color:var(--nhan)}.muc a[aria-current]{border-color:var(--nhan);background:#e9f4f5;box-shadow:inset 0 0 0 1px var(--nhan)}
+.muc strong{font-size:2rem;line-height:1.2}.muc span{color:var(--phu);font-size:.9rem}
+.khoi h3{font-size:1rem;font-weight:600;margin:1.25rem 0 .6rem}
+.loc{margin-bottom:1rem;justify-content:space-between}.loc .xem{margin:0}.loc:has(label){justify-content:flex-start}
+.xem button[aria-pressed=true]{background:var(--muc);border-color:var(--muc);color:#fff}
+.chonky{display:flex;gap:.4rem}.chonky input:not([type=checkbox]){width:170px}
+.bao .nut{margin-left:.4rem}
+.solon{display:flex;flex-wrap:wrap;gap:.75rem 2.5rem}.solon strong{display:block;font-size:2rem;line-height:1.15}.solon div:first-child strong{font-size:3rem;line-height:1}.solon div{display:grid;align-content:end}.solon span{color:var(--phu)}
+.cotbd{display:flex;align-items:flex-end;border-bottom:0;max-width:760px;min-height:200px}.cotbd.thang{min-width:640px;max-width:none}
+.cotbd button{flex:1;min-width:0;border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;cursor:pointer;height:200px;position:relative;font-variant-numeric:tabular-nums}
+.cotbd button:disabled{cursor:default}.cotbd i{display:block;width:min(24px,70%);background:var(--nhan);border-radius:4px 4px 0 0}
+.cotbd button:not(:disabled):hover{background:#e9f4f5}.cotbd .gt{font-size:.85rem;font-weight:600}.cotbd .nh{border-top:1px solid var(--ke);width:100%;text-align:center;font-size:.8rem;color:var(--phu);padding-top:.2rem}
+.cotbd button:not(:disabled):is(:hover,:focus-visible)::after{content:attr(data-goi);position:absolute;top:0;left:50%;transform:translateX(-50%);background:var(--muc);color:#fff;font-size:.8rem;padding:.25rem .55rem;border-radius:4px;white-space:nowrap;z-index:2;pointer-events:none}
+.cotbd button:nth-child(-n+3)::after{left:0!important;transform:none!important}.cotbd button:nth-last-child(-n+3)::after{left:auto!important;right:0;transform:none!important}
+.ngang{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.45rem .8rem;align-items:center;max-width:640px}.ngang div{display:flex;align-items:center;gap:.5rem;padding-right:2.5rem}.ngang i{display:block;height:16px;background:var(--nhan);border-radius:0 4px 4px 0;flex:none}
+.lk{border:0;background:none;padding:.35rem 0;color:var(--nhan);font-weight:600;text-decoration:underline;cursor:pointer;text-align:left}
+.dsmau td,.tonghop td{white-space:nowrap}.tonghop small,.tonghop th small{display:block;font-weight:400;color:var(--phu);font-size:.78rem}
+.tonghop td:first-child,.tonghop th:first-child{position:sticky;left:0;background:var(--giay);z-index:1}.gtr{font-weight:600;font-variant-numeric:tabular-nums}.kg{color:var(--phu)}
+.tag.cho{background:var(--cho-n);color:var(--cho)}
+.the2{background:var(--giay);border:1px solid var(--ke);border-radius:8px;padding:1rem 1.1rem;display:flex;flex-direction:column;gap:.3rem}.the2>div:first-child{display:flex;justify-content:space-between;align-items:baseline}.the2 b{font-size:1.2rem}.the2 strong{font-size:2rem;line-height:1.1}.the2 p{margin:0;color:var(--phu);font-size:.9rem}.the2 small{color:var(--phu)}.the2 .hang{gap:.35rem;margin-top:auto;padding-top:.6rem}.the2 .nut{padding:.3rem .55rem;font-size:.85rem}
+.tien{height:8px;border-radius:4px;background:color-mix(in srgb,var(--loai) 18%,#fff);overflow:hidden}.tien i{display:block;height:100%;background:var(--loai);border-radius:4px}
+@media(max-width:600px){.muc{gap:.4rem}.muc a{padding:.6rem}.muc b{font-size:.85rem;line-height:1.25}.muc strong{font-size:1.5rem}.muc span{font-size:.75rem}.chonky{width:100%}.chonky input:not([type=checkbox]){width:auto;flex:1}}

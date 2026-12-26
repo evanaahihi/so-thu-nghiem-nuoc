@@ -6,7 +6,7 @@
   const kho = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (_) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (_) { return false; } }, del(k) { try { localStorage.removeItem(k); } catch (_) { } } };
   const caiDat = () => { const c = kho.get("lab.caidat") || {}; return { url: window.API_URL || c.url || "", pin: c.pin || "" }; };
   const laThu = () => !caiDat().url;
-  let duLieu = null, st = null, loiTai = "", dangGui = false, xem = "nhap", maCo = null, goc = null, dangXuat = false;
+  let duLieu = null, st = null, loiTai = "", dangGui = false, xem = ["bb", "bc", "luu"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "nhap", maCo = null, goc = null, dangXuat = false;
 
   /* ---------- Kết nối Google Sheet ---------- */
   const MAU_THU = [["THU-NT1", ["s2", "cl", "chdbm", "coliform"]], ["THU-NT2", ["cl", "cl2", "coliform"]], ["THU-NN1", ["cl", "docung", "so4", "f"]], ["THU-NN2", ["docung", "so4", "f", "phenol"]], ["THU-NM1", ["so4", "f", "chdbm", "coliform"]], ["THU-NT3", ["s2", "cl2", "phenol"]]];
@@ -14,6 +14,7 @@
     if (laThu()) {
       const xong = kho.get("lab.thu") || {};
       if (action === "complete") { body.codes.forEach(m => { xong[body.ct + "|" + m] = 1; }); kho.set("lab.thu", xong); return { ok: true, done: body.codes }; }
+      if (action === "dashboard") return { ok: true, links: {}, kq: [], mau: MAU_THU.map(([code, c]) => ({ code, name: "", ngay: homNay(), cts: Object.fromEntries(c.map(x => [CT[x].cot, xong[x + "|" + code] ? 1 : 0])) })) };
       return { ok: true, links: {}, samples: MAU_THU.map(([code, c]) => ({ code, name: "", cts: c.filter(x => !xong[x + "|" + code]).map(x => CT[x].cot) })) };
     }
     const c = caiDat();
@@ -26,7 +27,13 @@
   async function tai() {
     loiTai = "";
     if (!laThu() && !caiDat().pin) { duLieu = null; loiTai = "Máy này chưa có mã truy cập. Bấm Kết nối để nhập mã."; return; }
-    try { duLieu = await goi("list", {}); }
+    try {
+      if (!ct && window.DASHBOARD) {
+        try { const d = await goi("dashboard", {}); duLieu = { links: d.links || {}, samples: d.mau.map(m => ({ code: m.code, name: m.name, cts: Object.keys(m.cts).filter(k => !m.cts[k]) })), bang: d }; return; }
+        catch (x) { if (x.message !== "Yêu cầu không hợp lệ") throw x; }
+      }
+      duLieu = await goi("list", {});
+    }
     catch (x) { duLieu = null; loiTai = x.message === "SAI_MA" ? "Mã truy cập chưa đúng. Mở Kết nối để nhập lại." : "Không đọc được Google Sheet. Kiểm tra mạng và phần Kết nối. (" + x.message + ")"; }
   }
 
@@ -42,8 +49,8 @@
   const thongBao = () => (laThu() ? `<div class="bao"><b>Đang dùng dữ liệu thử.</b> Web chưa nối Google Sheet, mẫu THU-… là mẫu giả và kết quả chỉ lưu trên máy này.</div>` : "") + (loiTai ? `<div class="bao loi" role="alert">${e(loiTai)} <button class="nut" data-viec="tailai">Tải lại</button></div>` : "");
 
   function trangChu() {
-    const nhom = l => `<h2 class="nhom ${l}">${LOAI[l]}</h2><div class="luoi">${Object.values(CT).filter(c => c.loai === l).map(c => { const n = cho(c.id).length; return `<a class="the ${l} ${duLieu && !n ? "het" : ""}" href="${c.page}"><b>${c.ten}</b><span>${duLieu ? (n ? "mẫu chưa phân tích" : "đã xong hết") : c.tenDay}</span><strong>${duLieu ? n : "–"}</strong></a>`; }).join("")}</div>`;
-    $("#chinh").innerHTML = thongBao() + `<div class="tieude"><div><h1>Mẫu chờ phân tích</h1><p>Mẫu đã tích hoàn thành trong Google Sheet không hiện ở đây.</p></div><button class="nut" data-viec="tailai">Tải lại danh sách</button></div>` + ["chuando", "uv", "mpn"].map(nhom).join("");
+    $("#chinh").innerHTML = thongBao() + `<div class="tieude"><div><h1>Tổng quan phòng thí nghiệm</h1></div><button class="nut" data-viec="tailai">Tải lại dữ liệu</button></div><div id="bang"></div>`;
+    DASHBOARD.ve($("#bang"), { CT, LOAI, e, hop, duLieu, homNay: homNay() });
   }
 
   /* ---------- Trạng thái một mẻ ---------- */

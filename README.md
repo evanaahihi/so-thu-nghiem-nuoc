@@ -20,6 +20,14 @@ Web nhập số liệu cho 9 chỉ tiêu, nối với Google Sheet danh sách m�
 
 Không ghi mã truy cập vào repo. Đổi mã bằng cách chạy hàm `doiMa`.
 
+Muốn ô checkbox tự hiện theo cột CT TỔNG HỢP: thêm tệp `apps-script/TuTaoO.gs` vào cùng dự án rồi chạy `caiTuTaoO` một lần.
+
+Sau khi sửa `Code.gs`: **Triển khai > Quản lý các bản triển khai**, bấm bút chì, chọn **Phiên bản mới**, **Triển khai**. URL giữ nguyên.
+
+## Trang tổng quan
+
+Số lượng mẫu theo ngày, tháng, năm; tình trạng 9 chỉ tiêu; kết quả tổng hợp từng mã mẫu. Ngày nhận lấy theo thứ tự: cột **NGÀY NHẬN MẪU** trong Sheet (nếu có), 6 số đầu của mã mẫu (năm, tháng, ngày), ngày nhận đã nhập trên web.
+
 ## Kết quả lưu ở đâu
 
 Mỗi chỉ tiêu có một sheet `KQ …` trong cùng file, tự tạo ở lần lưu đầu tiên. Số đang nhập dở nằm trong trình duyệt của máy đó.

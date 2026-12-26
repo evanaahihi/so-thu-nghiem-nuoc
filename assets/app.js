@@ -4,7 +4,7 @@
   const e = s => String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const so1 = x => typeof x === "number" ? String(x).replace(".", ",") : x;
   const kho = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (_) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) { } }, del(k) { try { localStorage.removeItem(k); } catch (_) { } } };
-  const caiDat = () => Object.assign({ url: window.API_URL || "", pin: "" }, kho.get("lab.caidat") || {});
+  const caiDat = () => { const c = kho.get("lab.caidat") || {}; return { url: window.API_URL || c.url || "", pin: c.pin || "" }; };
   const laThu = () => !caiDat().url;
   let duLieu = null, st = null, loiTai = "", dangGui = false;
 
@@ -25,6 +25,7 @@
   const cho = id => duLieu ? duLieu.samples.filter(s => s.cts.includes(CT[id].cot)) : [];
   async function tai() {
     loiTai = "";
+    if (!laThu() && !caiDat().pin) { duLieu = null; loiTai = "Máy này chưa có mã truy cập. Bấm Kết nối để nhập mã."; return; }
     try { duLieu = await goi("list", {}); }
     catch (x) { duLieu = null; loiTai = x.message === "SAI_MA" ? "Mã truy cập chưa đúng. Mở Kết nối để nhập lại." : "Không đọc được Google Sheet. Kiểm tra mạng và phần Kết nối. (" + x.message + ")"; }
   }
@@ -213,7 +214,7 @@
   /* ---------- Sự kiện ---------- */
   function ketNoi() {
     const c = caiDat();
-    hop(`<h2>Kết nối Google Sheet</h2><label class="o">URL Web App của Apps Script<input id="kurl" value="${e(c.url)}" placeholder="https://script.google.com/macros/s/…/exec"></label><label class="o">Mã truy cập<input id="kpin" type="password" value="${e(c.pin)}" autocomplete="off"></label><p class="phu">Hai mục này chỉ lưu trên trình duyệt này. Để trống URL thì web chạy bằng dữ liệu thử.</p><div id="loigui" role="alert"></div><div class="hang"><button class="nut" data-viec="dong">Đóng</button><button class="nut chinh" data-viec="luuketnoi">Lưu và kết nối</button></div>`);
+    hop(`<h2>Kết nối Google Sheet</h2>${window.API_URL ? "" : `<label class="o">URL Web App của Apps Script<input id="kurl" value="${e(c.url)}" placeholder="https://script.google.com/macros/s/…/exec"></label>`}<label class="o">Mã truy cập<input id="kpin" type="password" value="${e(c.pin)}" autocomplete="off"></label><p class="phu">${window.API_URL ? "Mã chỉ lưu trên trình duyệt này, mỗi máy nhập một lần." : "Hai mục này chỉ lưu trên trình duyệt này. Để trống URL thì web chạy bằng dữ liệu thử."}</p><div id="loigui" role="alert"></div><div class="hang"><button class="nut" data-viec="dong">Đóng</button><button class="nut chinh" data-viec="luuketnoi">Lưu và kết nối</button></div>`);
   }
   async function ve() { await tai(); if (ct) { if (!st) st = Object.assign(moiMe(), kho.get(KHOA) || {}); dongBo(); } tabs(); ct ? trangChiTieu() : trangChu(); }
   document.addEventListener("click", ev => {
@@ -225,7 +226,7 @@
       xoa: () => hop(`<h2>Xoá số đã nhập?</h2><p>Toàn bộ số liệu đang nhập dở của ${ct.tenDay} trên máy này sẽ mất. Google Sheet không thay đổi.</p><div class="hang"><button class="nut" data-viec="dong">Giữ lại</button><button class="nut chinh" data-viec="xoathat">Xoá số đã nhập</button></div>`),
       xoathat: () => { kho.del(KHOA); st = moiMe(); dongBo(); $("#hop").close(); trangChiTieu(); },
       luuketnoi: () => {
-        const u = $("#kurl").value.trim();
+        const u = window.API_URL ? "" : $("#kurl").value.trim();
         if (u && !/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)) { $("#loigui").innerHTML = '<div class="bao loi">URL phải bắt đầu bằng https://script.google.com/ và kết thúc bằng /exec.</div>'; return; }
         kho.set("lab.caidat", { url: u, pin: $("#kpin").value.trim() }); $("#hop").close(); ve();
       }

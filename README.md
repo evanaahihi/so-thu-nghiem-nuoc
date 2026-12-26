@@ -24,6 +24,12 @@ Không ghi mã truy cập vào repo. Đổi mã bằng cách chạy hàm `doiMa`
 
 Mỗi chỉ tiêu có một sheet `KQ …` trong cùng file, tự tạo ở lần lưu đầu tiên. Số đang nhập dở nằm trong trình duyệt của máy đó.
 
+## BBXLM và BCTN
+
+Mỗi chỉ tiêu có thẻ **BBXLM** và **BCTN** dựng theo biểu mẫu của phòng thí nghiệm (`assets/bieu-mau.js`). Phenol chưa có biểu mẫu. Bấm **Xuất Excel** hoặc **Xuất PDF** để tải một file gồm cả hai phiếu.
+
+**Lưu nháp** và phiếu của mẻ đã hoàn thành nằm ở thẻ **Đã lưu**, chỉ trên trình duyệt đang dùng.
+
 ## Sửa cấu hình
 
 `assets/chitieu.js` chứa thể tích mặc định, MDL, LOQ, tiêu chí QC và đường chuẩn. `kiem-tra.html` đối chiếu công thức với số trong file BCTN; mở lại trang này sau mỗi lần sửa.

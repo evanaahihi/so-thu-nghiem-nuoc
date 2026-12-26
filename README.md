@@ -12,8 +12,8 @@ Web nhập số liệu cho 9 chỉ tiêu, nối với Google Sheet danh sách m�
 
 ## Nối với Google Sheet (làm một lần)
 
-1. Mở Google Sheet bằng tài khoản chủ sở hữu, chọn **Tiện ích mở rộng > Apps Script**.
-2. Xoá nội dung có sẵn, dán toàn bộ `apps-script/Code.gs`, điền `FOLDER_ID` rồi lưu.
+1. Mở [script.google.com](https://script.google.com) bằng tài khoản sửa được Google Sheet, chọn **Dự án mới**. Không dán vào script có sẵn trong Sheet.
+2. Xoá hàm mẫu, dán toàn bộ `apps-script/Code.gs`, điền `SHEET_ID` và `FOLDER_ID` rồi lưu.
 3. Chọn hàm `caiDat`, bấm **Chạy** và cấp quyền. Mã truy cập hiện ở **Nhật ký thực thi**.
 4. Chọn **Triển khai > Tùy chọn triển khai mới > Ứng dụng web**. Thực thi bằng: **Tôi**. Người có quyền truy cập: **Bất kỳ ai**. Sao chép URL kết thúc bằng `/exec`.
 5. Trên web bấm **Kết nối**, dán URL và mã truy cập. Muốn mọi máy có sẵn URL thì dán vào `assets/config.js`; mỗi máy vẫn phải nhập mã.

@@ -1,8 +1,8 @@
 /* Trang tổng quan: số lượng mẫu, phân tích & báo cáo, kết quả tổng hợp. */
 (function (g) {
-  const MUC = [["mau", "Số lượng mẫu PTN"], ["phan-tich", "Phân tích & báo cáo"], ["ket-qua", "Kết quả tổng hợp"]];
+  const TEN = { mau: "Số lượng mẫu PTN", "phan-tich": "Phân tích & báo cáo", "ket-qua": "Kết quả tổng hợp" };
   let c = null, goc = null, kieu = "thang", moc = "", locNgay = true, tim = "", trangThai = "", loc = "", hien = 100;
-  const muc = () => { const h = location.hash.slice(1); return MUC.some(m => m[0] === h) ? h : "mau"; };
+  const muc = () => c.muc();
   const vn = d => d ? d.split("-").reverse().join("/") : "";
   const cts = () => Object.values(c.CT);
   const dem = m => { const k = Object.values(m.cts); return { tong: k.length, xong: k.filter(Boolean).length }; };
@@ -12,10 +12,18 @@
   const nhanTT = m => { const d = dem(m); return !d.tong ? '<span class="tag chua">Chưa có chỉ tiêu</span>' : d.xong === d.tong ? '<span class="tag dat">Đã xong</span>' : `<span class="tag cho">Còn ${d.tong - d.xong}/${d.tong}</span>`; };
 
   function khung() {
-    const co = c.duLieu && c.duLieu.bang, ds = co ? mau() : [], choPT = c.duLieu ? c.duLieu.samples.reduce((a, s) => a + s.cts.length, 0) : null;
-    const so = { mau: [co ? ds.length : "–", "mẫu trong Google Sheet"], "phan-tich": [choPT === null ? "–" : choPT, "phép thử đang chờ"], "ket-qua": [co ? ds.filter(xongHet).length : "–", co ? `trên ${ds.length} mẫu đã xong` : "mẫu đã xong"] };
-    goc.innerHTML = `<nav class="muc" aria-label="Mục tổng quan">${MUC.map(([k, n]) => `<a href="#${k}" ${muc() === k ? 'aria-current="true"' : ""}><b>${n}</b><strong>${so[k][0]}</strong><span>${so[k][1]}</span></a>`).join("")}</nav><div id="nd"></div>`;
+    const co = c.duLieu && c.duLieu.bang, ds = co ? mau() : [], m = muc();
+    const so = !c.duLieu ? "" : m === "phan-tich" ? `${c.duLieu.samples.reduce((a, s) => a + cts().filter(x => s.cts.includes(x.cot)).length, 0)} phép thử đang chờ` : !co ? "" : m === "mau" ? `${ds.length} mẫu trong Google Sheet, ${ds.filter(xongHet).length} mẫu đã xong` : `${ds.filter(xongHet).length}/${ds.length} mẫu đã xong hết chỉ tiêu`;
+    document.title = TEN[m];
+    goc.innerHTML = `<div class="tieude"><div><h1>${TEN[m]}</h1><p>${so}</p></div><button class="nut" data-viec="tailai">Tải lại dữ liệu</button></div><div id="nd"></div>`;
     noiDung();
+  }
+  /* Cột và thanh mọc lên khi đổi kỳ */
+  function moc2() {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const k = { duration: 420, easing: "cubic-bezier(.2,.7,.2,1)" };
+    goc.querySelectorAll(".cotbd i").forEach(i => i.animate([{ transform: "scaleY(0)" }, { transform: "none" }], k));
+    goc.querySelectorAll(".ngang i, .tien i").forEach(i => i.animate([{ transform: "scaleX(0)" }, { transform: "none" }], k));
   }
   function noiDung() {
     const nd = goc.querySelector("#nd"), m = muc();
@@ -84,14 +92,14 @@
     if (d.them !== undefined) { hien += 200; muc() === "mau" ? noiDung() : bangKq(); return; }
     hien = 100;
     if (d.kieu) { kieu = d.kieu; locNgay = true; } else if (d.doi) { doi(+d.doi); locNgay = true; } else if (d.ky) { moc = d.ky.length === 7 ? d.ky + "-01" : d.ky; kieu = d.ky.length === 7 ? "thang" : "ngay"; } else locNgay = d.khong === "0";
-    noiDung(); const n = goc.querySelector(d.kieu ? `[data-kieu="${kieu}"]` : d.doi ? `[data-doi="${d.doi}"]` : "[aria-pressed=true]"); if (n) n.focus({ preventScroll: true });
+    noiDung(); moc2(); const n = goc.querySelector(d.kieu ? `[data-kieu="${kieu}"]` : d.doi ? `[data-doi="${d.doi}"]` : "[aria-pressed=true]"); if (n) n.focus({ preventScroll: true });
   });
   document.addEventListener("input", ev => { if (ev.target.dataset.tim !== undefined) { tim = ev.target.value; hien = 100; bangKq(); } });
   document.addEventListener("change", ev => {
     const t = ev.target;
     if (t.dataset.tt !== undefined) { trangThai = t.value; bangKq(); } else if (t.dataset.loc !== undefined) { loc = t.value; bangKq(); }
-    else if (t.dataset.moc !== undefined) { if (/^\d{4}(-\d\d){0,2}$/.test(t.value)) { moc = (t.value + "-01-01").slice(0, 10); locNgay = true; } noiDung(); }
+    else if (t.dataset.moc !== undefined) { if (/^\d{4}(-\d\d){0,2}$/.test(t.value)) { moc = (t.value + "-01-01").slice(0, 10); locNgay = true; } noiDung(); moc2(); }
   });
-  addEventListener("hashchange", () => { if (goc && goc.isConnected) { hien = 100; khung(); } });
-  g.DASHBOARD = { ve(el, ctx) { goc = el; c = ctx; moc = moc || ctx.homNay; khung(); } };
+  addEventListener("hashchange", () => { if (goc && goc.isConnected) { hien = 100; c.doiMuc(); khung(); scrollTo(0, 0); c.hien(goc); moc2(); } });
+  g.DASHBOARD = { ve(el, ctx) { goc = el; c = ctx; const dau = !moc; moc = moc || ctx.homNay; khung(); if (dau) moc2(); } };
 })(window);

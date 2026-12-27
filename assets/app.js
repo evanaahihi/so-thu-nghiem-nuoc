@@ -24,33 +24,64 @@
     return j;
   }
   const cho = id => duLieu ? duLieu.samples.filter(s => s.cts.includes(CT[id].cot)) : [];
+  /* Dữ liệu lần đọc trước (chỉ trong thẻ trình duyệt này) để đổi trang là thấy ngay, rồi đọc lại Sheet ở phía sau. */
+  const dem = { get() { try { return JSON.parse(sessionStorage.getItem("lab.dem")) || {}; } catch (_) { return {}; } }, set(x) { try { sessionStorage.setItem("lab.dem", JSON.stringify(x)); } catch (_) { } } };
+  function tuDem() {
+    const d = dem.get(); if (laThu() || !caiDat().pin) return false;
+    if (ct ? !d.samples : !d.bang) return false;
+    duLieu = ct ? { links: d.links || {}, samples: d.samples } : tuBang(d.bang); return true;
+  }
+  const tuBang = d => ({ links: d.links || {}, samples: d.mau.map(m => ({ code: m.code, name: m.name, cts: Object.keys(m.cts).filter(k => !m.cts[k]) })), bang: d });
+  let soLan = 0;
   async function tai() {
-    loiTai = "";
-    if (!laThu() && !caiDat().pin) { duLieu = null; loiTai = "Máy này chưa có mã truy cập. Bấm Kết nối để nhập mã."; return; }
+    const lan = ++soLan; let moi = null, loi = "";
+    if (!laThu() && !caiDat().pin) { duLieu = null; loiTai = "Máy này chưa có mã truy cập. Bấm Kết nối để nhập mã."; return true; }
+    document.body.classList.add("dangtai");
     try {
       if (!ct && window.DASHBOARD) {
-        try { const d = await goi("dashboard", {}); duLieu = { links: d.links || {}, samples: d.mau.map(m => ({ code: m.code, name: m.name, cts: Object.keys(m.cts).filter(k => !m.cts[k]) })), bang: d }; return; }
+        try { moi = tuBang(await goi("dashboard", {})); }
         catch (x) { if (x.message !== "Yêu cầu không hợp lệ") throw x; }
       }
-      duLieu = await goi("list", {});
+      moi = moi || await goi("list", {});
     }
-    catch (x) { duLieu = null; loiTai = x.message === "SAI_MA" ? "Mã truy cập chưa đúng. Mở Kết nối để nhập lại." : "Không đọc được Google Sheet. Kiểm tra mạng và phần Kết nối. (" + x.message + ")"; }
+    catch (x) { loi = x.message === "SAI_MA" ? "Mã truy cập chưa đúng. Mở Kết nối để nhập lại." : "Không đọc được Google Sheet. Kiểm tra mạng và phần Kết nối. (" + x.message + ")"; }
+    if (lan !== soLan) return false;
+    document.body.classList.remove("dangtai");
+    duLieu = moi; loiTai = loi;
+    dem.set(moi ? { links: moi.links, samples: moi.samples, bang: moi.bang || dem.get().bang } : {});
+    return true;
   }
 
   /* ---------- Khung trang ---------- */
+  const muc = () => ct ? "" : ["phan-tich", "ket-qua"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "mau";
   function khung() {
-    document.body.insertAdjacentHTML("afterbegin", `<header class="dau"><div><a href="index.html">Sổ thử nghiệm nước</a><button class="nut" data-viec="ketnoi">Kết nối</button></div></header>
-      <nav class="tabs" aria-label="Chỉ tiêu"><div id="tabs"></div></nav><main id="chinh"><p>Đang tải danh sách mẫu…</p></main><div id="chan"></div><dialog id="hop"></dialog>`);
+    const l = (k, ten, href) => `<a data-muc="${k}" href="${href}"><span>${ten}</span><b class="so"></b></a>`, nha = h => (ct ? "index.html" : "") + "#" + h;
+    document.body.classList.add("comenu");
+    document.body.insertAdjacentHTML("afterbegin", `<header class="dau"><button class="nut" data-viec="menu" aria-expanded="false" aria-controls="ben">Menu</button><b>${ct ? ct.tenDay : "Tổng quan"}</b></header><div class="man" data-viec="menu"></div>
+      <nav class="ben" id="ben" aria-label="Menu chính"><a class="hieu" href="index.html">Sổ thử nghiệm nước</a><div class="ds-muc"><i id="vach"></i>
+      <h2>Tổng quan</h2>${l("mau", "SL mẫu tổng", nha("mau"))}${l("ket-qua", "Kết quả tổng hợp", nha("ket-qua"))}
+      <h2>Phân tích &amp; báo cáo</h2>${l("phan-tich", "Tất cả chỉ tiêu", nha("phan-tich"))}${Object.values(CT).map(c => l(c.id, c.ten, c.page)).join("")}</div>
+      <button class="nut" data-viec="ketnoi">Kết nối</button></nav><main id="chinh"><p class="phu">Đang tải danh sách mẫu…</p><div class="cho-tai"></div><div class="cho-tai cao"></div></main><div id="chan"></div><dialog id="hop"></dialog>`);
+    tabs(); requestAnimationFrame(() => requestAnimationFrame(() => $("#ben").classList.add("dong")));
   }
   function tabs() {
-    $("#tabs").innerHTML = Object.values(CT).map(c => `<a class="${c.loai}" href="${c.page}" ${ct === c ? 'aria-current="page"' : ""}>${c.ten}${duLieu ? `<span class="so">${cho(c.id).length}</span>` : ""}</a>`).join("");
-    const a = $("#tabs [aria-current]"); if (a) $("#tabs").scrollLeft = a.offsetLeft - 40;
+    const bang = duLieu && duLieu.bang || !loiTai && dem.get().bang, so = { mau: bang ? bang.mau.length : "" };
+    if (duLieu) { so["phan-tich"] = duLieu.samples.reduce((a, m) => a + Object.values(CT).filter(c => m.cts.includes(c.cot)).length, 0); Object.values(CT).forEach(c => { so[c.id] = cho(c.id).length; }); }
+    const dang = ct ? ct.id : muc();
+    document.querySelectorAll("[data-muc]").forEach(a => {
+      const k = a.dataset.muc, b = a.querySelector(".so"), n = so[k] === undefined ? "" : so[k];
+      b.textContent = n; b.classList.toggle("khong", n === 0); b.title = n === "" ? "" : k === "mau" ? n + " mẫu trong Sheet" : n + " đang chờ";
+      if (k === dang) { a.setAttribute("aria-current", "page"); $("#vach").style.cssText = `transform:translateY(${a.offsetTop}px);height:${a.offsetHeight}px`; } else a.removeAttribute("aria-current");
+    });
   }
+  function menu(mo) { document.body.classList.toggle("momenu", mo); $('.dau [data-viec="menu"]').setAttribute("aria-expanded", mo); if (mo) ($("#ben [aria-current]") || $("#ben a")).focus({ preventScroll: true }); }
+  /* Nội dung mới hiện lên nhẹ khi đổi mục; không chạy khi máy bật giảm chuyển động. */
+  const hien = el => { if (el && el.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) el.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 240, easing: "cubic-bezier(.2,.7,.2,1)" }); };
   const thongBao = () => (laThu() ? `<div class="bao"><b>Đang dùng dữ liệu thử.</b> Web chưa nối Google Sheet, mẫu THU-… là mẫu giả và kết quả chỉ lưu trên máy này.</div>` : "") + (loiTai ? `<div class="bao loi" role="alert">${e(loiTai)} <button class="nut" data-viec="tailai">Tải lại</button></div>` : "");
 
   function trangChu() {
-    $("#chinh").innerHTML = thongBao() + `<div class="tieude"><div><h1>Tổng quan phòng thí nghiệm</h1></div><button class="nut" data-viec="tailai">Tải lại dữ liệu</button></div><div id="bang"></div>`;
-    DASHBOARD.ve($("#bang"), { CT, LOAI, e, hop, duLieu, homNay: homNay() });
+    $("#chinh").innerHTML = thongBao() + `<div id="bang"></div>`;
+    DASHBOARD.ve($("#bang"), { CT, LOAI, e, hop, hien, muc, doiMuc: tabs, duLieu, homNay: homNay() });
   }
 
   /* ---------- Trạng thái một mẻ ---------- */
@@ -306,12 +337,26 @@
     const c = caiDat();
     hop(`<h2>Kết nối Google Sheet</h2>${window.API_URL ? "" : `<label class="o">URL Web App của Apps Script<input id="kurl" value="${e(c.url)}" placeholder="https://script.google.com/macros/s/…/exec"></label>`}<label class="o">Mã truy cập<input id="kpin" type="password" value="${e(c.pin)}" autocomplete="off"></label><p class="phu">${window.API_URL ? "Mã chỉ lưu trên trình duyệt này, mỗi máy nhập một lần." : "Hai mục này chỉ lưu trên trình duyệt này. Để trống URL thì web chạy bằng dữ liệu thử."}</p><div id="loigui" role="alert"></div><div class="hang"><button class="nut" data-viec="dong">Đóng</button><button class="nut chinh" data-viec="luuketnoi">Lưu và kết nối</button></div>`);
   }
-  async function ve() { await tai(); if (ct) { veMeMoi(); if (!st) st = hopSt(kho.get(KHOA) || {}); dongBo(); } tabs(); ct ? trangChiTieu() : trangChu(); }
+  const dungTrang = () => { if (ct) { veMeMoi(); if (!st) st = hopSt(kho.get(KHOA) || {}); dongBo(); } tabs(); ct ? trangChiTieu() : trangChu(); };
+  async function ve() { if (await tai()) dungTrang(); }
+  async function moTrang() {
+    const co = tuDem(); if (co) dungTrang();
+    const cu = JSON.stringify(duLieu);
+    if (!await tai()) return;
+    if (co && JSON.stringify(duLieu) === cu) return tabs();
+    if (co && goc) return tabs();
+    const dg = document.activeElement, p = co && dg && dg.dataset.p, vt = p && dg.selectionStart;
+    if (co && ct && $("#hop").open) $("#hop").close();
+    dungTrang();
+    if (p) { const o2 = [...document.querySelectorAll("[data-p]")].find(x => x.dataset.p === p); if (o2) { o2.focus({ preventScroll: true }); if (typeof vt === "number") o2.setSelectionRange(vt, vt); } }
+    if (!co) hien($("#chinh"));
+  }
   document.addEventListener("click", ev => {
-    const tab = ev.target.closest("[data-xem]"); if (tab) { xem = tab.dataset.xem; if (xem === "nhap" || xem === "luu") veMeMoi(); trangChiTieu(); return; }
+    const tab = ev.target.closest("[data-xem]"); if (tab) { xem = tab.dataset.xem; if (xem === "nhap" || xem === "luu") veMeMoi(); trangChiTieu(); hien($("#than")); const t2 = $(`[data-xem="${xem}"]`); if (t2) t2.focus({ preventScroll: true }); return; }
+    if (ev.target.closest("#ben a")) menu(false);
     const b = ev.target.closest("[data-viec]"); if (!b) return;
     ({
-      ketnoi: ketNoi, dong: () => $("#hop").close(), tailai: ve, xong, gui: () => gui(b), excel: () => xuatNut("excel", b), pdf: () => xuatNut("pdf", b),
+      menu: () => menu(!document.body.classList.contains("momenu")), ketnoi: () => { menu(false); ketNoi(); }, dong: () => $("#hop").close(), tailai: ve, xong, gui: () => gui(b), excel: () => xuatNut("excel", b), pdf: () => xuatNut("pdf", b),
       nhap: () => { const ok = luuPhieu({ id: st.me, xong: false, ma: chon(), st: chep(st) }); trangChiTieu(); baoTin(ok ? "Đã lưu nháp BBXLM và BCTN. Mở lại ở mục Đã lưu." : "Chưa lưu được nháp vì bộ nhớ trình duyệt đã đầy hoặc bị chặn. Hãy xuất Excel để giữ số liệu.", !ok); },
       mo: () => moPhieu(tim(b.dataset.id)), mothat: () => { $("#hop").close(); moPhieu(tim(b.dataset.id), 1); }, vememoi: () => { veMeMoi(); xem = "nhap"; dongBo(); trangChiTieu(); },
       xoaphieu: () => hop(`<h2>Xoá bản đã lưu?</h2><p>${e(tim(b.dataset.id).ten)}. Bản này chỉ có trên trình duyệt này và không khôi phục được. Google Sheet không thay đổi.</p><div class="hang"><button class="nut" data-viec="dong">Giữ lại</button><button class="nut chinh" data-viec="xoaphieuthat" data-id="${e(b.dataset.id)}">Xoá bản này</button></div>`),
@@ -323,7 +368,7 @@
       luuketnoi: () => {
         const u = window.API_URL ? "" : $("#kurl").value.trim();
         if (u && !/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)) { $("#loigui").innerHTML = '<div class="bao loi">URL phải bắt đầu bằng https://script.google.com/ và kết thúc bằng /exec.</div>'; return; }
-        kho.set("lab.caidat", { url: u, pin: $("#kpin").value.trim() }); $("#hop").close(); ve();
+        kho.set("lab.caidat", { url: u, pin: $("#kpin").value.trim() }); $("#hop").close(); dem.set({}); ve();
       }
     })[b.dataset.viec]();
   });
@@ -342,5 +387,7 @@
   document.addEventListener("focusin", ev => { const t = ev.target; if (t.dataset.dien && t.textContent === t.dataset.goc) t.textContent = ""; });
   document.addEventListener("focusout", ev => { const t = ev.target; if (t.dataset.dien && !t.textContent.trim()) t.textContent = t.dataset.goc; });
   document.addEventListener("keydown", ev => { if (ev.target.dataset && ev.target.dataset.dien && ev.key === "Enter") { ev.preventDefault(); ev.target.blur(); } });
-  khung(); tabs(); ve();
+  document.addEventListener("keydown", ev => { if (ev.key === "Escape" && document.body.classList.contains("momenu")) { menu(false); $('.dau [data-viec="menu"]').focus(); } });
+  addEventListener("resize", tabs);
+  khung(); moTrang();
 })();

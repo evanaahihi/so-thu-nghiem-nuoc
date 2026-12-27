@@ -28,6 +28,10 @@ Sau khi sửa `Code.gs`: **Triển khai > Quản lý các bản triển khai**, 
 
 Số lượng mẫu theo ngày, tháng, năm; tình trạng 9 chỉ tiêu; kết quả tổng hợp từng mã mẫu. Ngày nhận lấy theo thứ tự: cột **NGÀY NHẬN MẪU** trong Sheet (nếu có), 6 số đầu của mã mẫu (năm, tháng, ngày), ngày nhận đã nhập trên web.
 
+## Giờ làm việc, task và note
+
+Lưu ở hai sheet **CHẤM CÔNG** và **TASK NOTE**, tự tạo khi ghi mục đầu tiên. Khi mất mạng, mục mới được giữ trên máy và tự gửi khi mở lại web. Đừng sửa cột **ID**. Ai có mã truy cập đều xem và sửa được các mục này.
+
 ## Kết quả lưu ở đâu
 
 Mỗi chỉ tiêu có một sheet `KQ …` trong cùng file, tự tạo ở lần lưu đầu tiên. Số đang nhập dở nằm trong trình duyệt của máy đó.

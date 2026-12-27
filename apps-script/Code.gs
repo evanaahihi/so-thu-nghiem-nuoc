@@ -32,6 +32,7 @@ function doPost(e) {
     if (!pin || String(b.pin) !== pin) return tra_({ ok: false, error: 'SAI_MA' });
     if (b.action === 'list') return tra_({ ok: true, samples: danhSach_(), links: JSON.parse(p.getProperty('LINKS') || '{}') });
     if (b.action === 'dashboard') return tra_(tongHop_(JSON.parse(p.getProperty('LINKS') || '{}')));
+    if (b.action === 'so') return tra_(so_(b.items || []));
     if (b.action === 'complete') return tra_(hoanThanh_(b));
     return tra_({ ok: false, error: 'Yêu cầu không hợp lệ' });
   } catch (x) { return tra_({ ok: false, error: String(x.message || x) }); }
@@ -151,6 +152,52 @@ function hoanThanh_(b) {
     return { ok: true, done: b.codes };
   } finally { khoa.releaseLock(); }
 }
+
+/** Giờ làm việc và task, note: mỗi loại một sheet, mỗi mục một dòng, nhận ra nhau bằng cột ID. */
+var SO = {
+  gio: { ten: 'CHẤM CÔNG', k: ['id', 'ngay', 'nguoi', 'bd', 'kt', 'nghi', 'soGio', 'nd'], dau: ['ID', 'Ngày', 'Người làm', 'Bắt đầu', 'Kết thúc', 'Nghỉ (phút)', 'Số giờ', 'Nội dung công việc'] },
+  viec: { ten: 'TASK NOTE', k: ['id', 'kieu', 'nd', 'han', 'nguoi', 'tao', 'xong'], dau: ['ID', 'Loại', 'Nội dung', 'Hạn', 'Người', 'Ngày tạo', 'Ngày xong'] }
+};
+function so_(items) {
+  if (!Array.isArray(items) || items.length > 500 || items.some(function (x) { return !x || !x.id || !SO.hasOwnProperty(x.loai); })) throw new Error('Dữ liệu gửi lên chưa đúng');
+  var khoa = LockService.getScriptLock(), ss = file_(), ra = [];
+  khoa.waitLock(20000);
+  try {
+    Object.keys(SO).forEach(function (loai) {
+      var s = SO[loai], n = s.k.length, sh = ss.getSheetByName(s.ten), cua = items.filter(function (x) { return x.loai === loai; }), xoa = [], hang = {};
+      if (!sh) {
+        if (!cua.length) return;
+        sh = ss.insertSheet(s.ten, ss.getSheets().length);
+        sh.getRange(1, 1, 1, n).setValues([s.dau]).setFontWeight('bold');
+        sh.setFrozenRows(1);
+      }
+      var v = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, n).getDisplayValues() : [];
+      v.forEach(function (h, i) {
+        // Dòng gõ tay trong Sheet chưa có ID thì cấp ID để web sửa được
+        if (!h[0] && h.join('')) { h[0] = Utilities.getUuid().slice(0, 13); sh.getRange(i + 2, 1).setValue(chu_(h[0])); }
+        if (h[0]) hang['_' + h[0]] = i + 2;
+      });
+      cua.forEach(function (x) {
+        var r = hang['_' + x.id];
+        if (x.xoa) { if (r) xoa.push(r); return; }
+        if (!r) r = hang['_' + x.id] = sh.getLastRow() + 1;
+        sh.getRange(r, 1, 1, n).setValues([s.k.map(function (k) { return k === 'soGio' && typeof x[k] === 'number' ? x[k] : chu_(x[k]); })]);
+      });
+      xoa.sort(function (a, b) { return b - a; }).forEach(function (r) { sh.deleteRow(r); });
+      SpreadsheetApp.flush();
+      if (sh.getLastRow() < 2) return;
+      sh.getRange(2, 1, sh.getLastRow() - 1, n).getDisplayValues().forEach(function (h) {
+        if (!h[0]) return;
+        var x = { loai: loai };
+        s.k.forEach(function (k, i) { x[k] = /^(ngay|han|tao|xong)$/.test(k) ? ngay_(h[i]) : /^(bd|kt)$/.test(k) ? gio_(h[i]) : h[i]; });
+        if (loai === 'viec') x.kieu = /^note$/i.test(x.kieu) ? 'note' : 'task';
+        ra.push(x);
+      });
+    });
+    return { ok: true, items: ra };
+  } finally { khoa.releaseLock(); }
+}
+function gio_(s) { var m = String(s).trim().match(/^(\d{1,2})[:hH](\d{2})?/); return m && +m[1] < 24 && +(m[2] || 0) < 60 ? ('0' + m[1]).slice(-2) + ':' + (m[2] || '00') : ''; }
 
 /** Chữ luôn lưu dạng văn bản, để ô bắt đầu bằng = + - @ không thành công thức. */
 function chu_(x) { return typeof x === 'number' ? x : x === null || x === undefined || x === '' ? '' : "'" + String(x).slice(0, 2000); }

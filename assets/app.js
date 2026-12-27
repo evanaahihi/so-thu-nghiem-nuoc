@@ -223,7 +223,7 @@
   }
   /* Mỗi ô rộng vừa đủ để thấy trọn số đang có; cột lấy theo ô rộng nhất. */
   function vuaO() {
-    document.querySelectorAll(".nhapso .nhap input:not([type=time]):not([maxlength])").forEach(i => { const n = i.value.length; i.style.minWidth = n > 4 ? `calc(${Math.min(n, 40) + 1}ch + .8rem + 2px)` : ""; });
+    document.querySelectorAll(".nhapso .nhap input:not([type=time]):not([maxlength])").forEach(i => { const n = i.value.length; i.style.minWidth = n > 3 ? `calc(${Math.min(n, 40) + 1}ch + .8rem + 2px)` : ""; });
     document.querySelectorAll(".nhapso").forEach(k => { const c = k.querySelector(".cuon"); k.classList.toggle("conkeo", c.scrollWidth > c.clientWidth + 1); });
   }
   addEventListener("resize", vuaO);

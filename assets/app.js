@@ -107,7 +107,7 @@
     if (!chon().includes(st.qcOf)) st.qcOf = chon()[0] || "";
   }
   const chon = () => maCo || cho(ct.id).map(m => m.code).filter(m => !st.bo[m]);
-  const luu = () => { if (ct && goc) { luuPhieu(goc.ban, true); return; } if (ct) { kho.set(KHOA, st); kho.set("lab.nguoi", { cb: st.info.cb, th: st.info.th }); if (ct.loai === "uv") kho.set("lab.dc." + ct.id, st.dc); } };
+  const luu = () => { if (ct && goc) { goc.ban.sua = luuPhieu(goc.ban, goc.ban.sua, true) || goc.ban.sua; return; } if (ct) { kho.set(KHOA, st); kho.set("lab.nguoi", { cb: st.info.cb, th: st.info.th }); if (ct.loai === "uv") kho.set("lab.dc." + ct.id, st.dc); } };
   const o = (nhan, duong, gt, them) => `<label class="o">${nhan}<input data-p="${e(JSON.stringify(duong))}" value="${e(so1(gt))}" ${them || 'inputmode="decimal"'}></label>`;
   const oChon = (duong, gt, ds, aria) => `<select data-p="${e(JSON.stringify(duong))}" data-ve="1" aria-label="${e(aria)}">${ds.map(([v, n]) => `<option value="${e(v)}" ${String(v) === String(gt) ? "selected" : ""}>${e(n)}</option>`).join("")}</select>`;
 
@@ -186,14 +186,15 @@
   function khoiMPN(sel) {
     const dong2 = (ten, r, p, kq, tra) => {
       const ip = (a, t) => T.MUC.map((_, i) => `<td class="ong ${a}" data-nhan="${luy(i)}"><input inputmode="numeric" maxlength="1" class="${a === "bg" ? "chinhnhap" : ""}" data-p="${e(JSON.stringify(p.concat(a, i)))}" value="${e(r[a][i])}" aria-label="${e(ten + ", " + t + ", " + luy(i) + " mL")}" autocomplete="off"></td>`).join("");
-      return `<tbody class="${kq === "qcblank" ? "qc" : ""}"><tr><td class="ma" rowspan="2">${e(ten)}${kq === "qcblank" ? " <small>Kiểm soát chất lượng</small>" : ""}</td><td class="mt lb">LB</td>${ip("lb", "LB")}<td class="cuoi" data-nhan="Dãy đầu để tra" rowspan="2">${oChon(p.concat("dau"), r.dau, [["", "Tự chọn"]].concat([0, 1, 2, 3].map(i => [i, luy(i) + " mL"])), "Dãy đầu " + ten)}</td><td class="cuoi" data-nhan="Tra bảng" rowspan="2" data-tra="${e(tra)}"></td><td rowspan="2" class="kq cuoi" data-nhan="Kết quả (${ct.donVi})" data-kq="${e(kq)}"></td><td class="cuoi" data-nhan="Ghi chú" rowspan="2"><input data-p="${e(JSON.stringify(p.concat("ghi")))}" value="${e(r.ghi)}" aria-label="Ghi chú ${e(ten)}"></td></tr><tr><td class="mt bg">BGBL</td>${ip("bg", "BGBL")}</tr></tbody>`;
+      return `<tbody class="${kq === "qcblank" ? "qc" : ""}"><tr><td class="ma" rowspan="2">${e(ten)}${kq === "qcblank" ? " <small>Kiểm soát chất lượng</small>" : ""}</td><td class="mt lb">LB</td>${ip("lb", "LB")}<td class="cuoi" data-nhan="Dãy đầu để tra" rowspan="2">${oChon(p.concat("dau"), r.dau, [["", "Tự chọn"]].concat([0, 1, 2, 3].map(i => [i, luy(i) + " mL"])), "Dãy đầu " + ten)}</td><td class="cuoi" data-nhan="Tra bảng" rowspan="2" data-tra="${e(tra)}"></td><td rowspan="2" class="kq cuoi" data-nhan="Kết quả (${ct.donVi})" data-kq="${e(kq)}"></td><td class="cuoi" data-nhan="KQ báo cáo" rowspan="2"><input class="kqbc" data-p="${e(JSON.stringify(p.concat("bc")))}" data-kbc="${e(kq)}" value="${e(r.bc || "")}" aria-label="KQ báo cáo ${e(ten)}" autocomplete="off"><small class="phu"></small></td><td class="cuoi" data-nhan="Ghi chú" rowspan="2"><input data-p="${e(JSON.stringify(p.concat("ghi")))}" value="${e(r.ghi)}" aria-label="Ghi chú ${e(ten)}"></td></tr><tr><td class="mt bg">BGBL</td>${ip("bg", "BGBL")}</tr></tbody>`;
     };
-    return `<section class="khoi nhapso"><h2>Số ống dương tính (trên 5 ống)</h2><div class="cuon"><table class="nhap mpn5"><thead><tr><th rowspan="2">Mã mẫu</th><th rowspan="2">Môi trường</th><th colspan="6">Thể tích mẫu cấy (mL)</th><th rowspan="2">Dãy đầu để tra</th><th rowspan="2">Tra bảng</th><th rowspan="2">${ct.donVi}</th><th rowspan="2">Ghi chú</th></tr><tr>${T.MUC.map((_, i) => `<th>${luy(i)}</th>`).join("")}</tr></thead>
+    return `<section class="khoi nhapso"><h2>Số ống dương tính (trên 5 ống)</h2><div class="cuon"><table class="nhap mpn5"><thead><tr><th rowspan="2">Mã mẫu</th><th rowspan="2">Môi trường</th><th colspan="6">Thể tích mẫu cấy (mL)</th><th rowspan="2">Dãy đầu để tra</th><th rowspan="2">Tra bảng</th><th rowspan="2">${ct.donVi}</th><th rowspan="2">KQ báo cáo</th><th rowspan="2">Ghi chú</th></tr><tr>${T.MUC.map((_, i) => `<th>${luy(i)}</th>`).join("")}</tr></thead>
       ${dong2("Blank", st.bk, ["bk"], "qcblank", "")}${sel.map(m => dong2(m, st.rows[m], ["rows", m], "m:" + m, m)).join("")}</table></div>
-      <p class="phu">Kết quả = MPN tra bảng (5 ống × 3 nồng độ) × 10 / V mẫu ở dãy đầu, tính theo ống BGBL. Tự chọn lấy dãy pha loãng cao nhất còn đủ 5/5 ống dương và hai dãy kế tiếp. Với Blank, ống LB âm tính không cần nhập BGBL.</p></section><section class="khoi"><h2>Kiểm soát chất lượng</h2><div id="qc"></div></section>`;
+      <p class="phu">Kết quả = MPN tra bảng (5 ống × 3 nồng độ) × 10 / V mẫu ở dãy đầu, tính theo ống BGBL. Tự chọn lấy dãy pha loãng cao nhất còn đủ 5/5 ống dương và hai dãy kế tiếp. Với Blank, ống LB âm tính không cần nhập BGBL.</p><p class="phu">KQ báo cáo tự điền theo kết quả; kết quả &lt;1,8 ghi là KPH. Có thể sửa tay. Đổi số ống hoặc dãy đầu thì ô này tự điền lại.</p></section><section class="khoi"><h2>Kiểm soát chất lượng</h2><div id="qc"></div></section>`;
   }
 
   /* ---------- Tính lại ---------- */
+  const tuBC = k => k && k.c !== undefined ? k.text === "<1,8" ? "KPH" : k.text : "", baoCaoMPN = (k, r) => k && k.c !== undefined ? String(r.bc || "").trim() || tuBC(k) : "";
   function tinh() {
     const sel = chon();
     if (ct.loai !== "mpn") return T.tinhMe(ct, st, sel);
@@ -207,7 +208,7 @@
     sel.forEach(m => {
       const r = st.rows[m]; let k = T.mpn(r.bg, r.dau);
       if (k.c !== undefined && r.bg.some((x, i) => T.so(x) !== null && T.so(r.lb[i]) !== null && T.so(x) > T.so(r.lb[i]))) k = { loi: "BGBL nhiều hơn LB" };
-      kq.mau[m] = k; if (k.c !== undefined) kq.bc[m] = { c: k.c, text: k.text };
+      kq.mau[m] = k; if (k.c !== undefined) kq.bc[m] = { c: k.c, text: baoCaoMPN(k, r) };
     });
     return kq;
   }
@@ -225,6 +226,7 @@
     });
     document.querySelectorAll("[data-bc]").forEach(td => { const k = td.dataset.bc, b = k.slice(0, 2) === "m:" && kq.bc[k.slice(2)]; td.innerHTML = b ? `<b>${e(b.text)}</b>${b.mdl === null ? '<br><small class="phu">chưa có MDL</small>' : ""}` : ""; });
     document.querySelectorAll("[data-tra]").forEach(td => { const r = kq.mau[td.dataset.tra] || kq.qcblank; td.textContent = r.ma ? r.ma.split("").join("-") + (r.tra ? " → " + r.tra : "") : ""; });
+    document.querySelectorAll("[data-kbc]").forEach(i => { const q = i.dataset.kbc, k = q === "qcblank" ? kq.qcblank : kq.mau[q.slice(2)], r = q === "qcblank" ? st.bk : st.rows[q.slice(2)], tay = String(r.bc || "").trim(), tu = tuBC(k); if (i !== document.activeElement) i.value = tay || tu; i.nextElementSibling.textContent = tay && tay !== tu ? "Sửa tay" + (tu ? ", tự tính là " + tu : "") : ""; });
     if ($("#qc")) $("#qc").innerHTML = bangQC(kq);
     document.querySelectorAll("[data-tu]").forEach(x => { x.textContent = so1(st[x.dataset.tu]) || "…"; });
     if ($("#ni2")) {
@@ -254,7 +256,7 @@
     const ma = Object.keys(kq.bc), qcTxt = kq.qc.map(q => `${q.ten}: ${q.giaTri} [${q.dat === null ? "chưa đánh giá" : q.dat ? "đạt" : "không đạt"}]`).join("; ");
     const chung = [st.info.cb, st.info.th, st.info.nhan, st.info.ngay], dau = ["Người chuẩn bị", "Người thực hiện", "Ngày nhận mẫu", "Ngày thử nghiệm"];
     if (ct.loai === "mpn") return { ct: ct.id, column: ct.cot, codes: ma, batch: st.me, headers: ["Mã mẫu"].concat(dau, ["Nhiệt độ LB", "LB bắt đầu", "LB kết thúc", "Nhiệt độ BGBL", "BGBL bắt đầu", "BGBL kết thúc"], T.MUC.map((_, i) => "LB " + luy(i) + " mL"), T.MUC.map((_, i) => "BGBL " + luy(i) + " mL"), ["Tổ hợp tra", "Kết quả (MPN/100 mL)", "Ghi chú"]),
-      rows: (kq.qc.length ? ["Blank"] : []).concat(ma).map((m, i) => { const bl = kq.qc.length && !i, r = bl ? st.bk : st.rows[m], k = bl ? kq.qcblank : kq.mau[m], n = x => T.so(x) === null ? "" : T.so(x); return [m].concat(chung, [n(st.u.lbT), st.u.lb1, st.u.lb2, n(st.u.bgT), st.u.bg1, st.u.bg2], r.lb.map(n), r.bg.map(n), [(k.ma || "").split("").join(" - "), k.text || "", bl ? [kq.qc[0].dat === null ? "Blank chưa đánh giá" : kq.qc[0].dat ? "Blank đạt" : "Blank không đạt", r.ghi].filter(Boolean).join("; ") : r.ghi]); }) };
+      rows: (kq.qc.length ? ["Blank"] : []).concat(ma).map((m, i) => { const bl = kq.qc.length && !i, r = bl ? st.bk : st.rows[m], k = bl ? kq.qcblank : kq.mau[m], n = x => T.so(x) === null ? "" : T.so(x); return [m].concat(chung, [n(st.u.lbT), st.u.lb1, st.u.lb2, n(st.u.bgT), st.u.bg1, st.u.bg2], r.lb.map(n), r.bg.map(n), [(k.ma || "").split("").join(" - ") + (k.tra ? " → " + k.tra + ", tính được " + k.text : ""), baoCaoMPN(k, r), bl ? [kq.qc[0].dat === null ? "Blank chưa đánh giá" : kq.qc[0].dat ? "Blank đạt" : "Blank không đạt", r.ghi].filter(Boolean).join("; ") : r.ghi]); }) };
     const cot = ct.fields.concat(ct.loai === "uv" ? [{ k: "doc", label: "Số đọc máy UV" }] : []);
     const thamSo = (ct.params || []).map(p => p.label + " = " + st.params[p.k]).concat("CCS = " + st.ccs, "Spike = " + st.spike, ct.loai === "uv" ? (st.mode === "abs" ? "Đọc Abs, a = " + st.dc.a + ", b = " + st.dc.b : "Đọc C đo") : [], ct.chuanHoaS2 && $("#ni2") ? "N I2: " + $("#ni2").textContent + ", S2- chuẩn: " + $("#cs2").textContent : [], (DIEN[ct.id] || []).filter(d => st.dien[d[2][0]]).map(d => (d[0] === "ccs" ? "CCS, " : d[0] === "spike" ? "Spike, " : "") + d[1] + ": " + st.dien[d[2][0]])).join("; ");
     const rows = dong(chon()).map(([k, n, p, v, qc]) => { const r = ketQua(kq, k) || {}, b = !qc && kq.bc[n]; return r.c === undefined ? null : [n].concat(chung, [qc ? "QC" : v.nen], cot.map(f => f.k === "f" && /^b\d/.test(k) ? "" : T.so(v[f.k]) === null ? String(v[f.k] || "") : T.so(v[f.k])), [+r.c.toFixed(5), b ? b.text : "", v.ghi || "", thamSo, qcTxt]); }).filter(Boolean);
@@ -266,7 +268,7 @@
     try {
       const g = goiTin(tinh()); luu();
       const r = await goi("complete", g);
-      luuPhieu({ id: g.batch, xong: true, ma: g.codes, st: JSON.parse(JSON.stringify(st)) });
+      luuPhieu({ id: g.batch, xong: true, ma: g.codes, st: chep(st) }, st.ban);
       const me = moiMe(); me.params = st.params; me.dc = st.dc; me.mode = st.mode; me.info = st.info; me.u = st.u; me.s2 = st.s2; me.dien = st.dien;
       Object.keys(st.rows).forEach(m => { if (!g.codes.includes(m)) me.rows[m] = st.rows[m]; }); me.bo = st.bo;
       st = me; luu();
@@ -327,7 +329,7 @@
       const m = ma || "Blank", r = ma ? st.rows[ma] : st.bk, k = ma ? kq.mau[ma] : kq.qcblank, muc = [0, 1, 2, 3, 4, 5].filter(i => co(r.lb[i]) || co(r.bg[i])), nhom = [];
       for (let i = 0; i < muc.length || !i; i += 3) nhom.push(muc.slice(i, i + 3));
       nhom.forEach((ds, i) => { const x = { code: i ? m + " (tiếp)" : m, lb1: gio(u.lb1), lb2: gio(u.lb2), bg1: gio(u.bg1), bg2: gio(u.bg2) }, a = nh(u.lbT), b = nh(u.bgT); x.lD = a ? "x" : ""; x.lK = a === false ? "x" : ""; x.bD = b ? "x" : ""; x.bK = b === false ? "x" : ""; ds.forEach((l, j) => { x["l" + j] = co(r.lb[l]) ? ong(l, r.lb[l]) : ""; x["b" + j] = co(r.bg[l]) ? ong(l, r.bg[l]) : ""; }); d.push(x); });
-      const c5 = muc.length > 5 ? muc.slice(k.i ? 1 : 0).slice(0, 5) : muc, o = { "0,0": m, "0,7": h(u.lb1, u.lb2), "2,7": h(u.bg1, u.bg2), "0,8": k.ma ? k.ma.split("").join(" - ") + (k.tra ? "\n" + k.tra : "") : "", "0,10": k.text || "" };
+      const c5 = muc.length > 5 ? muc.slice(k.i ? 1 : 0).slice(0, 5) : muc, o = { "0,0": m, "0,7": h(u.lb1, u.lb2), "2,7": h(u.bg1, u.bg2), "0,8": k.ma ? k.ma.split("").join(" - ") + (k.tra ? "\n" + k.tra : "") : "", "0,10": baoCaoMPN(k, r) };
       c5.forEach((l, j) => { o["0," + (j + 2)] = M(l); o["1," + (j + 2)] = co(r.lb[l]) ? { n: +r.lb[l] } : ""; o["2," + (j + 2)] = co(r.bg[l]) ? { n: +r.bg[l] } : ""; }); g.push(o);
     });
     return { put, d, e: [], g, dien: st.dien };
@@ -348,33 +350,103 @@
     nut.disabled = false; nut.textContent = cu; dangXuat = false;
   }
 
-  /* ---------- Bản nháp và phiếu đã hoàn thành, lưu trên trình duyệt này ---------- */
-  const dsPhieu = () => kho.get("lab.phieu." + ct.id) || [];
-  function luuPhieu(b, giuGio) {
-    const ds = dsPhieu(), i = ds.findIndex(x => x.id === b.id); b.st = b.st || st; b.ten = b.ma.join(", ");
-    if (!giuGio || !b.luc) b.luc = new Date().toISOString();
-    if (i < 0) ds.unshift(b); else ds[i] = b;
-    return kho.set("lab.phieu." + ct.id, ds);
+  /* ---------- Bản nháp và phiếu đã hoàn thành: giữ trên máy rồi đồng bộ với sheet ĐÃ LƯU ----------
+     sua: mã phiên bản; goc: các phiên bản mà bản này dựa trên; cho: còn chờ gửi; gui: đã từng gửi; xoa: đã xoá, chờ báo cho Sheet.
+     Bản cũ trên Sheet chỉ giữ tên ở máy này, số liệu tải khi mở. */
+  const maMoi = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8), khoaP = id => "lab.phieu." + id;
+  function dsTho(id) {
+    const ds = kho.get(khoaP(id)) || []; let doi = false;
+    ds.forEach(b => { if (!b.sua) { b.sua = maMoi(); b.goc = []; b.cho = 1; doi = true; } }); /* bản lưu từ trước khi có đồng bộ */
+    if (doi) kho.set(khoaP(id), ds); return ds;
   }
+  const dsPhieu = () => dsTho(ct.id).filter(b => !b.xoa).sort((a, b) => a.luc < b.luc ? 1 : -1);
+  let ttLuu = "", dangDB = null, henDB = 0, banCho = null;
+  /* goc0: phiên bản đang mở mà số liệu này dựa trên. Trả về mã phiên bản mới, hoặc "" khi bộ nhớ đầy. */
+  function luuPhieu(b, goc0, giuGio) {
+    const ds = dsTho(ct.id), i = ds.findIndex(x => x.id === b.id), cu = ds[i], noi = cu && cu.cho && cu.sua === goc0 && !cu.xoa;
+    const x = { id: b.id, xong: b.xong, ma: b.ma, st: b.st, ten: b.ma.join(", "), th: b.st.info.th, luc: giuGio && b.luc || new Date().toISOString(), cho: 1, sua: noi && !cu.gui ? cu.sua : maMoi(), goc: noi ? cu.gui ? cu.goc.concat(cu.sua) : cu.goc : goc0 ? [goc0] : [] };
+    if (i < 0) ds.unshift(x); else ds[i] = x;
+    if (!kho.set(khoaP(ct.id), ds)) return "";
+    clearTimeout(henDB); henDB = setTimeout(dongBoPhieu, giuGio ? 1500 : 0); return x.sua;
+  }
+  const chuaCap = "Apps Script chưa có phần đồng bộ bản lưu. Hãy cập nhật Code.gs; trong lúc đó các bản chỉ nằm trên máy này.";
+  function dongBoPhieu() {
+    if (laThu() || !caiDat().pin) return Promise.resolve();
+    if (dangDB) { dangDB.lai = true; return dangDB.viec; }
+    const d = dangDB = { lai: false }; ttLuu = "Đang đồng bộ với Google Sheet…"; veTTLuu();
+    return d.viec = (async () => {
+      try {
+        const ids = Object.keys(CT).filter(id => ct && id === ct.id || (kho.get(khoaP(id)) || []).some(b => b.cho || !b.sua));
+        for (const id of ids) for (let lan = 0; lan < 30 && await motLuot(id); lan++);
+        ttLuu = "Đã đồng bộ với Google Sheet lúc " + new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) + ".";
+      } catch (x) { ttLuu = x.message === "Yêu cầu không hợp lệ" ? chuaCap : x.message === "SAI_MA" ? "Chưa đồng bộ được: mã truy cập chưa đúng." : x.message === "DAY" ? "Bộ nhớ trình duyệt đã đầy nên chưa cập nhật được danh sách." : "Chưa đồng bộ được, web sẽ thử lại khi có mạng. (" + x.message + ")"; }
+      dangDB = null; veLuu(); if (d.lai) return dongBoPhieu();
+    })();
+  }
+  /* Gửi tối đa 10 bản đang chờ và nhận danh sách mới. Trả về true nếu còn bản phải gửi. */
+  async function motLuot(id) {
+    let ds = dsTho(id); const gui = ds.filter(b => b.cho).slice(0, 10), gs = Object.fromEntries(gui.map(b => [b.id, b.sua]));
+    gui.forEach(b => { b.gui = 1; }); if (gui.length) kho.set(khoaP(id), ds);
+    const r = await goi("luu", { ct: id, items: gui.map(b => b.xoa ? { id: b.id, xoa: 1, goc: b.goc, sua: b.sua } : { id: b.id, xong: b.xong, ma: b.ma, ten: b.ten, luc: b.luc, th: b.th, sua: b.sua, goc: b.goc, st: b.st }) });
+    ds = dsTho(id); const may = Object.fromEntries(ds.map(b => [b.id, b])), ra = [], o = ct && ct.id === id;
+    r.khac.forEach(k => { /* máy khác đã sửa trước: giữ bản của máy này thành một bản riêng; bản xoá thì bỏ lệnh xoá */
+      const b = may[k]; if (!b) return; delete may[k]; if (b.xoa) return;
+      const moi = Object.assign({}, b, { id: maMoi(), sua: maMoi(), goc: [], cho: 1, ten: b.ma.join(", ") + (b.xong ? "" : " (bản sửa song song)") }); delete moi.gui;
+      if (!b.xong) { moi.st = Object.assign({}, b.st, { me: moi.id }); const x = goc ? goc.st : st; if (o && x && x.me === k) { x.me = moi.id; x.ban = moi.sua; kho.set(KHOA, x); } }
+      if (o && goc && goc.ban.id === k) { goc.ban.id = moi.id; goc.ban.sua = moi.sua; }
+      ra.push(moi);
+    });
+    const tren = new Set(r.ds.map(x => x.id));
+    ds.forEach(b => { if (may[b.id] && b.cho && !tren.has(b.id) && !(b.id in gs && b.xoa) && !(b.sua === gs[b.id])) ra.push(b); }); /* vừa lưu trong lúc gửi */
+    r.ds.forEach(x => {
+      const b = may[x.id];
+      if (!b) return ra.push(x);
+      if (b.cho && b.sua !== x.sua) return ra.push(b);
+      ra.push(b.sua === x.sua && b.st ? Object.assign({}, x, { ma: b.ma, st: b.st }) : x);
+    });
+    ra.sort((a, b) => a.luc < b.luc ? 1 : -1); let giu = 0; ra.forEach(b => { if (!b.cho && b.st && ++giu > 15) { delete b.st; delete b.ma; } });
+    if (!kho.set(khoaP(id), ra)) { ra.forEach(b => { if (!b.cho) { delete b.st; delete b.ma; } }); if (!kho.set(khoaP(id), ra)) throw new Error("DAY"); }
+    if (o) veLuu(); return ra.some(b => b.cho);
+  }
+  function veTTLuu() { const t = $("#ttluu"); if (t) t.textContent = ttLuu; }
+  function veLuu() {
+    if (!ct) return; const t = $('[data-xem="luu"]'); if (t) t.textContent = "Đã lưu (" + dsPhieu().length + ")";
+    const k = $("#khoiluu"); if (k && !dangXuat && !k.querySelector("button[disabled]")) { const f = k.contains(document.activeElement) && document.activeElement.dataset, v = f && f.viec, i = f && f.id; k.outerHTML = khoiLuu(); if (v) { const n = [...document.querySelectorAll("#khoiluu [data-viec]")].find(x => x.dataset.viec === v && x.dataset.id === i); if (n) n.focus({ preventScroll: true }); } }
+    veTTLuu();
+  }
+  setInterval(() => { if (ct && xem === "luu" && !document.hidden) dongBoPhieu(); }, 45000);
+  addEventListener("online", () => dongBoPhieu());
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && ct) dongBoPhieu(); });
   function khoiLuu() {
-    const ds = dsPhieu(), gio = s => new Date(s).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" });
-    return `<section class="khoi"><h2>Bản nháp và phiếu đã hoàn thành</h2>${!ds.length ? "<p>Chưa có bản nào. Bấm Lưu nháp khi đang nhập số liệu để giữ lại BBXLM và BCTN.</p>" : `<ul class="ds">${ds.map(b => `<li><div><b>${e(b.ten)}</b><span class="tag ${b.xong ? "dat" : "chua"}">${b.xong ? "Đã hoàn thành" : "Bản nháp"}</span><small>Lưu lúc ${e(gio(b.luc))}</small></div><div class="hang">${`<button class="nut" data-viec="mo" data-id="${e(b.id)}">${b.xong ? "Xem phiếu" : "Mở để nhập tiếp"}</button>`}${coForm() ? `<button class="nut" data-viec="excel" data-id="${e(b.id)}">Xuất Excel</button><button class="nut" data-viec="pdf" data-id="${e(b.id)}">Xuất PDF</button>` : ""}<button class="nut" data-viec="xoaphieu" data-id="${e(b.id)}">Xoá</button></div></li>`).join("")}</ul>`}<p class="phu">Các bản này chỉ lưu trên trình duyệt đang dùng. Hãy xuất Excel hoặc PDF để giữ lâu dài hoặc mở ở máy khác.</p></section>`;
+    const ds = dsPhieu(), gio = s => { const d = new Date(s); return isNaN(d) ? s : d.toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }); };
+    return `<section class="khoi" id="khoiluu"><h2>Bản nháp và phiếu đã hoàn thành</h2><p class="phu" id="ttluu" role="status">${e(ttLuu)}</p>${!ds.length ? "<p>Chưa có bản nào. Bấm Lưu nháp khi đang nhập số liệu để giữ lại BBXLM và BCTN.</p>" : `<ul class="ds">${ds.map(b => `<li><div><b>${e(b.ten)}</b><span class="tag ${b.xong ? "dat" : "chua"}">${b.xong ? "Đã hoàn thành" : "Bản nháp"}</span><small>Lưu lúc ${e(gio(b.luc))}${b.th ? ", " + e(b.th) : ""}${b.cho ? ". Chưa gửi lên Google Sheet" : ""}</small></div><div class="hang">${`<button class="nut" data-viec="mo" data-id="${e(b.id)}">${b.xong ? "Xem phiếu" : "Mở để nhập tiếp"}</button>`}${coForm() ? `<button class="nut" data-viec="excel" data-id="${e(b.id)}">Xuất Excel</button><button class="nut" data-viec="pdf" data-id="${e(b.id)}">Xuất PDF</button>` : ""}<button class="nut" data-viec="xoaphieu" data-id="${e(b.id)}">Xoá</button></div></li>`).join("")}</ul>`}<p class="phu">${laThu() ? "Các bản này chỉ lưu trên trình duyệt đang dùng." : "Các bản này dùng chung cho mọi máy đã nhập mã truy cập. Số đang nhập dở chỉ nằm trên máy này cho đến khi bạn bấm Lưu nháp."}</p></section>`;
   }
   const tim = id => dsPhieu().find(b => b.id === id), chep = x => JSON.parse(JSON.stringify(x));
+  /* Bản đủ số liệu; bản từ máy khác thì tải từ Sheet. */
+  async function layPhieu(id) {
+    const b = tim(id); if (!b) throw new Error("Bản này đã bị xoá ở máy khác"); if (b.st) return b;
+    const x = (await goi("luu", { ct: ct.id, lay: id })).ban, ds = dsTho(ct.id), i = ds.findIndex(y => y.id === id); if (i >= 0 && !ds[i].cho) { ds[i] = x; kho.set(khoaP(ct.id), ds); }
+    return x;
+  }
+  async function voiPhieu(nut, viec) {
+    const cu = nut.textContent; nut.disabled = true; nut.textContent = "Đang mở…"; let b = null;
+    try { b = await layPhieu(nut.dataset.id); } catch (x) { baoTin(`Chưa mở được bản này: ${e(x.message)}.`, 1); }
+    nut.disabled = false; nut.textContent = cu; if (b) await viec(b); else veLuu();
+  }
   const hopSt = x => { const m = moiMe(); return Object.assign({}, m, x, { info: Object.assign({}, m.info, x.info), dien: x.dien || {} }); };
   function veMeMoi() { if (goc) { st = goc.st; maCo = null; goc = null; } }
   function moPhieu(b, chac) {
     if (b.xong) { veMeMoi(); goc = { st, ban: b }; b.st = st = hopSt(b.st); maCo = b.ma; xem = "bc"; return trangChiTieu(); }
     veMeMoi();
-    if (!chac && st.me !== b.id && coSo(st)) return hop(`<h2>Mở bản nháp này?</h2><p>Số liệu đang nhập dở sẽ được thay bằng bản nháp. Muốn giữ lại, hãy bấm Lưu nháp trước.</p><div class="hang"><button class="nut" data-viec="dong">Quay lại</button><button class="nut chinh" data-viec="mothat" data-id="${e(b.id)}">Mở bản nháp</button></div>`);
-    st = hopSt(chep(b.st)); dongBo(); luu(); xem = "nhap"; trangChiTieu();
+    if (!chac && st.me !== b.id && coSo(st)) { banCho = b; return hop(`<h2>Mở bản nháp này?</h2><p>Số liệu đang nhập dở sẽ được thay bằng bản nháp. Muốn giữ lại, hãy bấm Lưu nháp trước.</p><div class="hang"><button class="nut" data-viec="dong">Quay lại</button><button class="nut chinh" data-viec="mothat">Mở bản nháp</button></div>`); }
+    st = hopSt(chep(b.st)); st.me = b.id; st.ban = b.sua; dongBo(); luu(); xem = "nhap"; trangChiTieu();
     const mat = b.ma.filter(m => !chon().includes(m)); if (mat.length) baoTin(`Các mẫu ${e(mat.join(", "))} không còn trong danh sách chờ nên không hiện.`, 1);
   }
   const coSo = x => ct.loai === "mpn" ? Object.values(x.rows).concat(x.bk || []).some(r => r.lb.concat(r.bg).some(v => v !== "")) : x.blanks.concat(x.ccsRow, x.lap, x.sp, Object.values(x.rows)).some(r => String(r[ct.loai === "uv" ? "doc" : "v"] || "") !== "");
   async function xuatNut(kieu, nut) {
     if (!nut.dataset.id) return xuat(kieu, nut);
-    const b = tim(nut.dataset.id), cu = [st, maCo]; if (!b || dangXuat) return;
-    st = hopSt(chep(b.st)); maCo = b.ma; try { await xuat(kieu, nut); } finally { [st, maCo] = cu; }
+    if (dangXuat) return;
+    await voiPhieu(nut, async b => { const cu = [st, maCo]; st = hopSt(chep(b.st)); maCo = b.ma; try { await xuat(kieu, nut); } finally { [st, maCo] = cu; veLuu(); } });
   }
 
   /* ---------- Sự kiện ---------- */
@@ -383,10 +455,10 @@
     hop(`<h2>Kết nối Google Sheet</h2>${window.API_URL ? "" : `<label class="o">URL Web App của Apps Script<input id="kurl" value="${e(c.url)}" placeholder="https://script.google.com/macros/s/…/exec"></label>`}<label class="o">Mã truy cập<input id="kpin" type="password" value="${e(c.pin)}" autocomplete="off"></label><p class="phu">${window.API_URL ? "Mã chỉ lưu trên trình duyệt này, mỗi máy nhập một lần." : "Hai mục này chỉ lưu trên trình duyệt này. Để trống URL thì web chạy bằng dữ liệu thử."}</p><div id="loigui" role="alert"></div><div class="hang"><button class="nut" data-viec="dong">Đóng</button><button class="nut chinh" data-viec="luuketnoi">Lưu và kết nối</button></div>`);
   }
   const dungTrang = () => { if (ct) { veMeMoi(); if (!st) st = hopSt(kho.get(KHOA) || {}); dongBo(); } tabs(); ct ? trangChiTieu() : trangChu(); };
-  async function ve() { if (await tai()) dungTrang(); dongBoSo(); }
+  async function ve() { if (await tai()) dungTrang(); dongBoSo(); dongBoPhieu(); }
   const dongBoSo = () => { if (window.SO && !ct) SO.dongBo({ goi, laThu, e, hop, hien, muc, doiMuc: () => tabs(), CT, duLieu, homNay: homNay() }); };
   async function moTrang() {
-    dongBoSo();
+    dongBoSo(); setTimeout(dongBoPhieu, 0);
     const co = tuDem(); if (co) dungTrang();
     const cu = JSON.stringify(duLieu);
     if (!await tai()) return;
@@ -399,15 +471,16 @@
     if (!co) hien($("#chinh"));
   }
   document.addEventListener("click", ev => {
-    const tab = ev.target.closest("[data-xem]"); if (tab) { xem = tab.dataset.xem; if (xem === "nhap" || xem === "luu") veMeMoi(); trangChiTieu(); hien($("#than")); const t2 = $(`[data-xem="${xem}"]`); if (t2) t2.focus({ preventScroll: true }); return; }
+    const tab = ev.target.closest("[data-xem]"); if (tab) { xem = tab.dataset.xem; if (xem === "nhap" || xem === "luu") veMeMoi(); if (xem === "luu") dongBoPhieu(); trangChiTieu(); hien($("#than")); const t2 = $(`[data-xem="${xem}"]`); if (t2) t2.focus({ preventScroll: true }); return; }
     if (ev.target.closest("#ben a")) menu(false);
     const b = ev.target.closest("[data-viec]"); if (!b) return;
     ({
       bung: () => { const s = b.closest("[data-nhom]"), mo = !s.classList.contains("mo"); bung(s.dataset.nhom, mo); kho.set("lab.menu", Object.fromEntries([...document.querySelectorAll("[data-nhom]")].map(x => [x.dataset.nhom, x.classList.contains("mo")]))); }, menu: () => menu(!document.body.classList.contains("momenu")), ketnoi: () => { menu(false); ketNoi(); }, dong: () => $("#hop").close(), tailai: ve, xong, gui: () => gui(b), excel: () => xuatNut("excel", b), pdf: () => xuatNut("pdf", b),
-      nhap: () => { const ok = luuPhieu({ id: st.me, xong: false, ma: chon(), st: chep(st) }); trangChiTieu(); baoTin(ok ? "Đã lưu nháp BBXLM và BCTN. Mở lại ở mục Đã lưu." : "Chưa lưu được nháp vì bộ nhớ trình duyệt đã đầy hoặc bị chặn. Hãy xuất Excel để giữ số liệu.", !ok); },
-      mo: () => moPhieu(tim(b.dataset.id)), mothat: () => { $("#hop").close(); moPhieu(tim(b.dataset.id), 1); }, vememoi: () => { veMeMoi(); xem = "nhap"; dongBo(); trangChiTieu(); },
-      xoaphieu: () => hop(`<h2>Xoá bản đã lưu?</h2><p>${e(tim(b.dataset.id).ten)}. Bản này chỉ có trên trình duyệt này và không khôi phục được. Google Sheet không thay đổi.</p><div class="hang"><button class="nut" data-viec="dong">Giữ lại</button><button class="nut chinh" data-viec="xoaphieuthat" data-id="${e(b.dataset.id)}">Xoá bản này</button></div>`),
-      xoaphieuthat: () => { kho.set("lab.phieu." + ct.id, dsPhieu().filter(x => x.id !== b.dataset.id)); $("#hop").close(); if (goc && goc.ban.id === b.dataset.id) veMeMoi(); xem = "luu"; trangChiTieu(); },
+      nhap: () => { const ok = luuPhieu({ id: st.me, xong: false, ma: chon(), st: chep(st) }, st.ban); if (ok) { st.ban = ok; luu(); } trangChiTieu(); baoTin(ok ? "Đã lưu nháp BBXLM và BCTN. Mở lại ở mục Đã lưu" + (laThu() ? "." : ", trên máy này hoặc máy khác.") : "Chưa lưu được nháp vì bộ nhớ trình duyệt đã đầy hoặc bị chặn. Hãy xuất Excel để giữ số liệu.", !ok); },
+      mo: () => voiPhieu(b, x => moPhieu(x)), mothat: () => { $("#hop").close(); if (banCho) moPhieu(banCho, 1); banCho = null; }, vememoi: () => { veMeMoi(); xem = "nhap"; dongBo(); trangChiTieu(); },
+      xoaphieu: () => hop(`<h2>Xoá bản đã lưu?</h2><p>${e(tim(b.dataset.id).ten)}. ${laThu() ? "Bản này" : "Bản này sẽ mất trên mọi máy và"} không khôi phục được. Kết quả đã hoàn thành trong Google Sheet không thay đổi.</p><div class="hang"><button class="nut" data-viec="dong">Giữ lại</button><button class="nut chinh" data-viec="xoaphieuthat" data-id="${e(b.dataset.id)}">Xoá bản này</button></div>`),
+      xoaphieuthat: () => { const ds = dsTho(ct.id), i = ds.findIndex(x => x.id === b.dataset.id), x = ds[i]; if (i >= 0) { if (laThu()) ds.splice(i, 1); else ds[i] = { id: x.id, xoa: 1, cho: 1, luc: x.luc, sua: maMoi(), goc: (x.goc || []).concat(x.sua) }; kho.set(khoaP(ct.id), ds); dongBoPhieu(); }
+        $("#hop").close(); if (goc && goc.ban.id === b.dataset.id) veMeMoi(); xem = "luu"; trangChiTieu(); },
       themblank: () => { st.blanks.push(Object.assign(macDinh(), { vm: 50 })); luu(); trangChiTieu(); },
       botblank: () => { st.blanks.pop(); luu(); trangChiTieu(); },
       xoa: () => hop(`<h2>Xoá số đã nhập?</h2><p>Toàn bộ số liệu đang nhập dở của ${ct.tenDay} trên máy này sẽ mất. Google Sheet không thay đổi.</p><div class="hang"><button class="nut" data-viec="dong">Giữ lại</button><button class="nut chinh" data-viec="xoathat">Xoá số đã nhập</button></div>`),
@@ -419,7 +492,7 @@
       }
     })[b.dataset.viec]();
   });
-  function ghi(t) { const p = JSON.parse(t.dataset.p); let x = st; p.slice(0, -1).forEach(k => { x = x[k]; }); x[p[p.length - 1]] = t.value; luu(); }
+  function ghi(t) { const p = JSON.parse(t.dataset.p); let x = st; p.slice(0, -1).forEach(k => { x = x[k]; }); x[p[p.length - 1]] = t.value; if (ct.loai === "mpn" && p.some(k => k === "lb" || k === "bg" || k === "dau") && p[0] !== "u") (p[0] === "bk" ? st.bk : st.rows[p[1]]).bc = ""; luu(); }
   document.addEventListener("input", ev => {
     const t = ev.target;
     if (t.dataset.dien) { const v = t.textContent.replace(/\s+/g, " ").trim(); if (v && v !== t.dataset.goc) st.dien[t.dataset.dien] = v; else delete st.dien[t.dataset.dien]; luu(); return; }

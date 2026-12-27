@@ -158,7 +158,7 @@ label.o.dai{margin-top:.75rem}.nutform{margin-top:.75rem}.loiform .bao{margin:.7
 .nhap:not(.mpn5) td[data-nhan]{display:flex;flex-direction:column;justify-content:flex-end}.nhap:not(.mpn5) td[data-nhan]:empty{display:none}
 .nhap td input,.nhap td select,.nhap td .chinhnhap,.nhap td input[type=time]{min-width:0;width:100%;field-sizing:fixed}
 .mpn5 tbody{grid-template-columns:repeat(6,minmax(0,1fr));gap:.5rem .4rem}.mpn5 tr{display:contents}
-.mpn5 td.mt{grid-column:1/-1;font-weight:600;margin-top:.2rem}.mpn5 td.lb{order:1}.mpn5 td.bg{order:2}.mpn5 td.cuoi{order:3;grid-column:span 3}
+.mpn5 td.mt{grid-column:1/-1;font-weight:600;margin-top:.2rem}.mpn5 td.lb{order:1}.mpn5 td.bg{order:2}.mpn5 td.cuoi{order:3;grid-column:span 3}.mpn5 td.cuoi:last-child{grid-column:1/-1}
 .mpn5 td.ong{text-align:center}.mpn5 td.ong::before{color:var(--muc)}.mpn5 .ong input{padding:.35rem .1rem;min-width:0}
 }
 .hang .o:has(input[type=datetime-local]){min-width:min(100%,215px)}

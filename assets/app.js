@@ -100,7 +100,7 @@
   function moiMe() {
     const cu = kho.get("lab.nguoi") || {}, dc = kho.get("lab.dc." + ct.id);
     return { me: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), info: { cb: cu.cb || "", th: cu.th || "", ngay: homNay(), nhan: "", xong: "", nop: "", moTa: "" }, dien: {}, bo: {}, rows: {}, params: Object.fromEntries((ct.params || []).map(p => [p.k, p.def])),
-      blanks: ct.loai === "mpn" ? [] : [macDinh()], ccsRow: macDinh(), lap: macDinh(), sp: macDinh(), ccs: ct.ccs, spike: ct.spike, spBasis: "c", qcOf: "", mode: "c", dc: dc || ct.duongChuan || {}, u: { lb1: "", lb2: "", bg1: "", bg2: "", lbT: "", bgT: "" }, s2: { i1: "", i2: "", i3: "", s1: "", s2: "", s3: "", s4: "" } };
+      blanks: ct.loai === "mpn" ? [] : [macDinh()], ccsRow: macDinh(), lap: macDinh(), sp: macDinh(), ccs: ct.ccs, spike: ct.spike, bk: { lb: Array(6).fill(""), bg: Array(6).fill(""), dau: "", ghi: "" }, spBasis: "c", qcOf: "", mode: "c", dc: dc || ct.duongChuan || {}, u: { lb1: "", lb2: "", bg1: "", bg2: "", lbT: "", bgT: "" }, s2: { i1: "", i2: "", i3: "", s1: "", s2: "", s3: "", s4: "" } };
   }
   function dongBo() {
     cho(ct.id).forEach(m => { if (!st.rows[m.code]) st.rows[m.code] = ct.loai === "mpn" ? { nen: T.nenTuMa(m.code), lb: Array(6).fill(""), bg: Array(6).fill(""), dau: "", ghi: "" } : Object.assign(macDinh(), { nen: T.nenTuMa(m.code), ghi: "" }); });
@@ -135,10 +135,35 @@
     }
     h += `<div class="hang" style="margin-top:.75rem">${(ct.params || []).map(p => o(p.label, ["params", p.k], st.params[p.k])).join("")}${o("Nồng độ CCS (" + ct.donVi + ")", ["ccs"], st.ccs)}${o("Nồng độ spike (" + ct.donVi + ")", ["spike"], st.spike)}</div>`;
     if (ct.loai === "uv") h += `<div class="hang" style="margin-top:.75rem"><label class="o rong">Số đọc trên máy UV${oChon(["mode"], st.mode, [["c", "Nồng độ C đo (mg/L)"], ["abs", "Độ hấp thu Abs"]], "Số đọc trên máy UV")}</label>${st.mode === "abs" ? o("Hệ số a", ["dc", "a"], st.dc.a) + o("Hệ số b", ["dc", "b"], st.dc.b) : ""}</div>${st.mode === "abs" ? `<p class="phu">Abs = a × C + b. ${ct.duongChuan.nguon ? "Giá trị ban đầu lấy từ đường chuẩn " + ct.duongChuan.nguon + " trong file BCTN; " : ""}nhập lại khi dựng đường chuẩn mới.</p>` : ""}`;
-    return h + `<p class="phu">${ct.congThuc}</p>${ct.goiY ? `<p class="phu">${ct.goiY}</p>` : ""}</section>${ct.chuanHoaS2 ? khoiS2() : ""}`;
+    return h + `<p class="phu">${ct.congThuc}</p>${ct.goiY ? `<p class="phu">${ct.goiY}</p>` : ""}</section>${khoiDien()}${ct.chuanHoaS2 ? khoiS2() : ""}`;
   }
   const khoiS2 = () => `<section class="khoi"><h2>Xác định lại nồng độ I₂ và S²⁻ chuẩn</h2><div class="hang">${o("V I₂ phân tích (mL)", ["s2", "i1"], st.s2.i1)}${o("V Na₂S₂O₃ (mL)", ["s2", "i2"], st.s2.i2)}${o("N Na₂S₂O₃ (N)", ["s2", "i3"], st.s2.i3)}<p style="margin:0 0 .5rem">N I₂ = <b id="ni2">–</b></p></div>
     <div class="hang" style="margin-top:.75rem">${o("V I₂ (mL)", ["s2", "s1"], st.s2.s1)}${o("V S²⁻ phân tích (mL)", ["s2", "s2"], st.s2.s2)}${o("V Na₂S₂O₃ (mL)", ["s2", "s3"], st.s2.s3)}${o("N Na₂S₂O₃ (N)", ["s2", "s4"], st.s2.s4)}<p style="margin:0 0 .5rem">S²⁻ = <b id="cs2">–</b></p></div></section>`;
+
+  /* Các chỗ ...... trên BBXLM và BCTN: [nhóm, nhãn, khoá trong biểu mẫu, kiểu d ngày / n số / t chữ]. Nồng độ CCS và spike tự lấy từ Thông tin mẻ. */
+  const phaChuan = (a, b, n) => [["ccs", "V hút dung dịch chuẩn (mL)", [a + ":1"], "n"], ["ccs", "Nồng độ dung dịch chuẩn (mg/L)", [a + ":2"], "n"], ["ccs", "Ngày pha chuẩn", [a + ":3"], "d"], ["ccs", "V định mức (mL)", [a + ":4"], "n"],
+    ["spike", "V hút dung dịch chuẩn (mL)", [`${b}:${n + 1}`], "n"], ["spike", "Nồng độ dung dịch chuẩn (mg/L)", [`${b}:${n + 2}`], "n"], ["spike", "V mẫu (mL)", [`${b}:${n + 3}`], "n"]];
+  const DIEN = {
+    cl: [["hc", "Ngày pha AgNO₃ 0,0141 N", ["cl_bc:14,0:0"], "d"], ["hc", "Ngày pha NaCl 0,0141 M (Cl⁻ 500 mg/L)", ["cl_bc:14,0:1"], "d"]],
+    docung: [["hc", "Ngày pha EDTA 0,01 M", ["docung_bc:12,0:0"], "d"], ["hc", "Ngày pha canxi chuẩn 1000 mg/L (0,01 M)", ["docung_bc:12,0:1"], "d"]],
+    s2: phaChuan("s2_bb:17,0", "s2_bb:18,0", 0),
+    cl2: [["hc", "Ngày pha Na₂S₂O₃ 10 mmol/L", ["cl2_bc:10,0:0"], "d"], ["hc", "Ngày pha KIO₃ 10 mmol/L", ["cl2_bc:10,0:1"], "d"]].concat(phaChuan("cl2_bb:6,0", "cl2_bb:6,0", 5)),
+    so4: phaChuan("so4_bb:6,0", "so4_bb:6,0", 5),
+    chdbm: [["hc", "LAS chuẩn (BCTN)", ["chdbm_bc:10,0:0"], "t"], ["hc", "Chuẩn LAS gốc", ["chdbm_bb:6,0:0", "chdbm_bb_abs:6,0:0"], "t"], ["hc", "Chuẩn LAS làm việc", ["chdbm_bb:6,0:1", "chdbm_bb_abs:6,0:1"], "t"]],
+    f: [["hc", "Dung dịch chuẩn gốc F⁻ 100 µg/mL", ["f_bc:10,0:0"], "t"], ["hc", "Mẻ mẫu", ["f_bb:1,0:0"], "t"]]
+  };
+  const TU = { s2: ["s2_bb:17,0:0", "s2_bb:18,0:0"], cl2: ["cl2_bb:6,0:0", "cl2_bb:6,0:5"], so4: ["so4_bb:6,0:0", "so4_bb:6,0:5"] };
+  function dienPhieu(sel) {
+    const tu = {}; if (TU[ct.id]) { tu[TU[ct.id][0]] = so1(st.ccs); tu[TU[ct.id][1]] = so1(st.spike); }
+    if (ct.id === "f") tu["f_bb:1,0:0"] = [...new Set(sel.map(m => m.split("-")[0]))].join(", ");
+    Object.keys(tu).forEach(k => { tu[k] = String(tu[k] || "").replace(".", ","); if (!tu[k]) delete tu[k]; });
+    return Object.assign(tu, st.dien);
+  }
+  function khoiDien() {
+    const ds = DIEN[ct.id]; if (!ds) return "";
+    const oD = ([, nhan, k, loai]) => { const v = st.dien[k[0]] || "", m = /^(\d\d)\/(\d\d)\/(\d{4})$/.exec(v), ngay = loai === "d" && (!v || m); return `<label class="o">${nhan}<input data-cd="${e(JSON.stringify(k))}" data-loai="${ngay ? "d" : loai === "n" ? "n" : "t"}" value="${e(ngay ? (m ? `${m[3]}-${m[2]}-${m[1]}` : "") : v)}" ${ngay ? 'type="date"' : loai === "n" ? 'inputmode="decimal"' : ""} autocomplete="off"></label>`; };
+    return `<section class="khoi"><h2>Thông tin ghi trên biểu mẫu</h2>${[["hc", "Hoá chất, dung dịch chuẩn"], ["ccs", "Pha mẫu CCS"], ["spike", "Pha mẫu + spike"]].filter(([n]) => ds.some(d => d[0] === n)).map(([n, t]) => `<h3>${t}${n === "hc" ? "" : ` <span data-tu="${n}"></span> ${ct.donVi}`}</h3><div class="hang">${ds.filter(d => d[0] === n).map(oD).join("")}</div>`).join("")}<p class="phu">Các ô này điền vào chỗ chấm (......) trên BBXLM và BCTN.${TU[ct.id] ? " Nồng độ CCS và spike lấy từ Thông tin mẻ." : ""}</p></section>`;
+  }
 
   /* Danh sách dòng của bảng đo: [khoá kết quả, nhãn, đường dẫn state, dữ liệu, là dòng QC] */
   function dong(sel) {
@@ -147,29 +172,38 @@
     sel.forEach(m => { r.push(["m:" + m, m, ["rows", m], st.rows[m], 0]); if (m === st.qcOf) { r.push(["lap", m + " LẶP", ["lap"], st.lap, 1]); r.push(["sp", m + " + SP " + String(st.spike).replace(".", ","), ["sp"], st.sp, 1]); } });
     return r;
   }
+  const MU = "⁰¹²³⁴⁵⁶⁷⁸⁹", luy = i => "10" + String(1 - i).replace(/\d/g, x => MU[x]).replace("-", "⁻");
   const ketQua = (kq, k) => k[0] === "b" ? kq.blanks[+k.slice(1)] : k.slice(0, 2) === "m:" ? kq.mau[k.slice(2)] : kq[k];
   const cotDo = () => ct.fields.concat(ct.loai === "uv" ? [{ k: "doc", label: st.mode === "abs" ? "Abs" : "C đo (mg/L)", chinh: 1 }] : []);
   function khoiDo(sel) {
     const cot = cotDo();
-    return `<section class="khoi"><h2>Số liệu thử nghiệm</h2><div class="hang" style="margin-bottom:.9rem"><label class="o rong">Mẫu làm lặp và thêm chuẩn${oChon(["qcOf"], st.qcOf, sel.map(m => [m, m]), "Mẫu làm lặp và thêm chuẩn")}</label>
+    return `<section class="khoi nhapso"><h2>Số liệu thử nghiệm</h2><div class="hang" style="margin-bottom:.9rem"><label class="o rong">Mẫu làm lặp và thêm chuẩn${oChon(["qcOf"], st.qcOf, sel.map(m => [m, m]), "Mẫu làm lặp và thêm chuẩn")}</label>
       ${ct.loai === "uv" || ct.id === "cl" ? `<label class="o rong">Thu hồi spike tính trên${oChon(["spBasis"], st.spBasis, [["c", "Nồng độ trong mẫu gốc"], ["raw", "Dung dịch đo, sau pha loãng"]], "Thu hồi spike tính trên")}</label>` : ""}${ct.nhieuBlank ? `<button class="nut" data-viec="themblank">Thêm blank</button>${st.blanks.length > 1 ? '<button class="nut" data-viec="botblank">Bớt blank</button>' : ""}` : ""}</div>
       <div class="cuon"><table class="nhap"><thead><tr><th>Mã mẫu</th><th>Nền</th>${cot.map(f => `<th>${f.label}</th>`).join("")}<th>Kết quả<br>${ct.donVi}</th><th>Báo cáo</th><th>Ghi chú</th></tr></thead><tbody>
-      ${dong(sel).map(([k, n, p, v, qc]) => `<tr class="${qc ? "qc" : ""}"><td>${e(n)}</td><td>${qc ? "" : oChon(p.concat("nen"), v.nen, Object.entries(NEN), "Nền mẫu " + n)}</td>${cot.map(f => `<td>${f.k === "f" && k[0] === "b" && k !== "lap" ? "" : `<input ${f.time ? 'type="time"' : 'inputmode="decimal"'} class="${f.chinh ? "chinhnhap" : ""}" data-p="${e(JSON.stringify(p.concat(f.k)))}" value="${e(so1(v[f.k]))}" aria-label="${e(n + ", " + f.label)}" autocomplete="off">`}</td>`).join("")}<td class="kq" data-kq="${e(k)}"></td><td data-bc="${e(k)}"></td><td><input data-p="${e(JSON.stringify(p.concat("ghi")))}" value="${e(v.ghi)}" aria-label="${e("Ghi chú " + n)}"></td></tr>`).join("")}</tbody></table></div>
+      ${dong(sel).map(([k, n, p, v, qc]) => `<tr class="${qc ? "qc" : ""}"><td>${e(n)}</td><td data-nhan="Nền mẫu">${qc ? "" : oChon(p.concat("nen"), v.nen, Object.entries(NEN), "Nền mẫu " + n)}</td>${cot.map(f => `<td data-nhan="${e(f.label)}">${f.k === "f" && k[0] === "b" && k !== "lap" ? "" : `<input ${f.time ? 'type="time"' : 'inputmode="decimal"'} class="${f.chinh ? "chinhnhap" : ""}" data-p="${e(JSON.stringify(p.concat(f.k)))}" value="${e(so1(v[f.k]))}" aria-label="${e(n + ", " + f.label)}" autocomplete="off">`}</td>`).join("")}<td class="kq" data-nhan="Kết quả (${e(ct.donVi)})" data-kq="${e(k)}"></td><td data-nhan="Báo cáo" data-bc="${e(k)}"></td><td data-nhan="Ghi chú"><input data-p="${e(JSON.stringify(p.concat("ghi")))}" value="${e(v.ghi)}" aria-label="${e("Ghi chú " + n)}"></td></tr>`).join("")}</tbody></table></div>
       <p class="phu">Không làm mẫu lặp hoặc mẫu spike thì để trống dòng đó.</p></section><section class="khoi"><h2>Kiểm soát chất lượng</h2><div id="qc"></div></section>`;
   }
   function khoiMPN(sel) {
-    const M = T.MUC.map(x => String(x).replace(".", ","));
-    return `<section class="khoi"><h2>Số ống dương tính (trên 5 ống)</h2><div class="cuon"><table class="nhap"><thead><tr><th>Mã mẫu</th><th>Môi trường</th>${M.map(m => `<th>${m} mL</th>`).join("")}<th>Dãy đầu để tra</th><th>Tra bảng</th><th>${ct.donVi}</th><th>Ghi chú</th></tr></thead><tbody>
-      ${sel.map(m => { const r = st.rows[m], ip = (a, t) => M.map((x, i) => `<td><input inputmode="numeric" maxlength="1" class="${a === "bg" ? "chinhnhap" : ""}" data-p="${e(JSON.stringify(["rows", m, a, i]))}" value="${e(r[a][i])}" aria-label="${e(m + ", " + t + ", " + x + " mL")}"></td>`).join("");
-        return `<tr><td rowspan="2">${e(m)}</td><td>LB</td>${ip("lb", "LB")}<td rowspan="2">${oChon(["rows", m, "dau"], r.dau, [["", "Tự chọn"]].concat(M.slice(0, 4).map((x, i) => [i, x + " mL"])), "Dãy đầu " + m)}</td><td rowspan="2" data-tra="${e(m)}"></td><td rowspan="2" class="kq" data-kq="m:${e(m)}"></td><td rowspan="2"><input data-p="${e(JSON.stringify(["rows", m, "ghi"]))}" value="${e(r.ghi)}" aria-label="Ghi chú ${e(m)}"></td></tr><tr><td style="position:static;min-width:0;font-weight:400">BGBL</td>${ip("bg", "BGBL")}</tr>`; }).join("")}</tbody></table></div>
-      <p class="phu">${ct.congThuc}. Kết quả tính theo ống BGBL. Tự chọn lấy dãy pha loãng cao nhất còn đủ 5/5 ống dương và hai dãy kế tiếp.</p></section>`;
+    const dong2 = (ten, r, p, kq, tra) => {
+      const ip = (a, t) => T.MUC.map((_, i) => `<td class="ong ${a}" data-nhan="${luy(i)}"><input inputmode="numeric" maxlength="1" class="${a === "bg" ? "chinhnhap" : ""}" data-p="${e(JSON.stringify(p.concat(a, i)))}" value="${e(r[a][i])}" aria-label="${e(ten + ", " + t + ", " + luy(i) + " mL")}" autocomplete="off"></td>`).join("");
+      return `<tbody class="${kq === "qcblank" ? "qc" : ""}"><tr><td class="ma" rowspan="2">${e(ten)}${kq === "qcblank" ? " <small>Kiểm soát chất lượng</small>" : ""}</td><td class="mt lb">LB</td>${ip("lb", "LB")}<td class="cuoi" data-nhan="Dãy đầu để tra" rowspan="2">${oChon(p.concat("dau"), r.dau, [["", "Tự chọn"]].concat([0, 1, 2, 3].map(i => [i, luy(i) + " mL"])), "Dãy đầu " + ten)}</td><td class="cuoi" data-nhan="Tra bảng" rowspan="2" data-tra="${e(tra)}"></td><td rowspan="2" class="kq cuoi" data-nhan="Kết quả (${ct.donVi})" data-kq="${e(kq)}"></td><td class="cuoi" data-nhan="Ghi chú" rowspan="2"><input data-p="${e(JSON.stringify(p.concat("ghi")))}" value="${e(r.ghi)}" aria-label="Ghi chú ${e(ten)}"></td></tr><tr><td class="mt bg">BGBL</td>${ip("bg", "BGBL")}</tr></tbody>`;
+    };
+    return `<section class="khoi nhapso"><h2>Số ống dương tính (trên 5 ống)</h2><div class="cuon"><table class="nhap mpn5"><thead><tr><th rowspan="2">Mã mẫu</th><th rowspan="2">Môi trường</th><th colspan="6">Thể tích mẫu cấy (mL)</th><th rowspan="2">Dãy đầu để tra</th><th rowspan="2">Tra bảng</th><th rowspan="2">${ct.donVi}</th><th rowspan="2">Ghi chú</th></tr><tr>${T.MUC.map((_, i) => `<th>${luy(i)}</th>`).join("")}</tr></thead>
+      ${dong2("Blank", st.bk, ["bk"], "qcblank", "")}${sel.map(m => dong2(m, st.rows[m], ["rows", m], "m:" + m, m)).join("")}</table></div>
+      <p class="phu">Kết quả = MPN tra bảng (5 ống × 3 nồng độ) × 10 / V mẫu ở dãy đầu, tính theo ống BGBL. Tự chọn lấy dãy pha loãng cao nhất còn đủ 5/5 ống dương và hai dãy kế tiếp. Với Blank, ống LB âm tính không cần nhập BGBL.</p></section><section class="khoi"><h2>Kiểm soát chất lượng</h2><div id="qc"></div></section>`;
   }
 
   /* ---------- Tính lại ---------- */
   function tinh() {
     const sel = chon();
     if (ct.loai !== "mpn") return T.tinhMe(ct, st, sel);
-    const kq = { mau: {}, bc: {}, qc: [] };
+    const kq = { mau: {}, bc: {}, qc: [] }, B = st.bk, coB = x => String(x === undefined ? "" : x).trim() !== "";
+    /* Blank: ống LB âm tính không cần cấy chuyền nên ô BGBL trống được tính là 0 */
+    kq.qcblank = T.mpn(B.bg.map((x, i) => !coB(x) && T.so(B.lb[i]) === 0 ? "0" : x), B.dau);
+    if (B.lb.concat(B.bg).some(coB)) {
+      const l = B.lb.map(T.so), g = B.bg.map(T.so), sai = B.lb.concat(B.bg).some(x => coB(x) && !/^[0-5]$/.test(String(x).trim())), duong = l.concat(g).some(x => x > 0), du = l.some(x => x !== null) && l.every((x, i) => x !== null || g[i] === null);
+      kq.qc.push({ ten: "Blank", giaTri: sai ? "Số ống phải là 0 đến 5" : duong ? `LB ${l.reduce((a, x) => a + (x || 0), 0)} ống, BGBL ${g.reduce((a, x) => a + (x || 0), 0)} ống dương tính` : "0 ống dương tính", gioiHan: "Không có ống dương tính", dat: sai ? null : duong ? false : du ? true : null });
+    }
     sel.forEach(m => {
       const r = st.rows[m]; let k = T.mpn(r.bg, r.dau);
       if (k.c !== undefined && r.bg.some((x, i) => T.so(x) !== null && T.so(r.lb[i]) !== null && T.so(x) > T.so(r.lb[i]))) k = { loi: "BGBL nhiều hơn LB" };
@@ -180,8 +214,8 @@
   const dKq = () => Math.max(ct.dec, 2) + (ct.dec > 1 ? 1 : 0);
   const nhanQC = q => q.dat === null ? '<span class="tag chua">Chưa đánh giá</span>' : q.dat ? '<span class="tag dat">Đạt</span>' : '<span class="tag kdat">Không đạt</span>';
   function bangQC(kq) {
-    if (!kq.qc.length) return "<p>Nhập blank, CCS, mẫu lặp hoặc mẫu spike để đánh giá.</p>";
-    return `<div class="cuon"><table><thead><tr><th>Mẫu kiểm soát</th><th>Giá trị</th><th>Giới hạn</th><th>Đánh giá</th></tr></thead><tbody>${kq.qc.map(q => `<tr><td>${e(q.ten)}</td><td>${e(q.giaTri)}</td><td>${e(q.gioiHan || "Không có tiêu chí")}</td><td>${nhanQC(q)}</td></tr>`).join("")}</tbody></table></div><p class="phu">Tiêu chí theo nền ${NEN[kq.nenQC].toLowerCase()}${kq.tieuChi ? "" : ": file BCTN chưa có tiêu chí cho nền này"}.</p>`;
+    if (!kq.qc.length) return ct.loai === "mpn" ? "<p>Nhập số ống dương tính của Blank để đánh giá.</p>" : "<p>Nhập blank, CCS, mẫu lặp hoặc mẫu spike để đánh giá.</p>";
+    return `<div class="cuon"><table><thead><tr><th>Mẫu kiểm soát</th><th>Giá trị</th><th>Giới hạn</th><th>Đánh giá</th></tr></thead><tbody>${kq.qc.map(q => `<tr><td>${e(q.ten)}</td><td>${e(q.giaTri)}</td><td>${e(q.gioiHan || "Không có tiêu chí")}</td><td>${nhanQC(q)}</td></tr>`).join("")}</tbody></table></div>${ct.loai === "mpn" ? "" : `<p class="phu">Tiêu chí theo nền ${NEN[kq.nenQC].toLowerCase()}${kq.tieuChi ? "" : ": file BCTN chưa có tiêu chí cho nền này"}.</p>`}`;
   }
   function capNhat() {
     const kq = tinh(), sel = chon();
@@ -190,8 +224,9 @@
       td.innerHTML = r.loi ? `<small>${e(r.loi)}</small>` : r.c === undefined ? "" : e(ct.loai === "mpn" ? r.text : T.hien(r.c, dKq()));
     });
     document.querySelectorAll("[data-bc]").forEach(td => { const k = td.dataset.bc, b = k.slice(0, 2) === "m:" && kq.bc[k.slice(2)]; td.innerHTML = b ? `<b>${e(b.text)}</b>${b.mdl === null ? '<br><small class="phu">chưa có MDL</small>' : ""}` : ""; });
-    document.querySelectorAll("[data-tra]").forEach(td => { const r = kq.mau[td.dataset.tra]; td.textContent = r.ma ? r.ma.split("").join("-") + (r.tra ? " → " + r.tra : "") : ""; });
+    document.querySelectorAll("[data-tra]").forEach(td => { const r = kq.mau[td.dataset.tra] || kq.qcblank; td.textContent = r.ma ? r.ma.split("").join("-") + (r.tra ? " → " + r.tra : "") : ""; });
     if ($("#qc")) $("#qc").innerHTML = bangQC(kq);
+    document.querySelectorAll("[data-tu]").forEach(x => { x.textContent = so1(st[x.dataset.tu]) || "…"; });
     if ($("#ni2")) {
       const n = T.nI2(st.s2.i1, st.s2.i2, st.s2.i3), c = n === null ? null : T.cS2(st.s2.s1, n, st.s2.s2, st.s2.s3, st.s2.s4);
       $("#ni2").textContent = n === null ? "–" : T.hien(n, 4) + " N"; $("#cs2").textContent = c === null ? "–" : T.hien(c, 2) + " mg/L";
@@ -209,6 +244,7 @@
     if (thieu.length) return hop(`<h2>Còn thiếu thông tin</h2><ul>${thieu.map(x => `<li>${x}</li>`).join("")}</ul><div class="hang"><button class="nut chinh" data-viec="dong">Quay lại nhập</button></div>`);
     const cb = kq.qc.filter(q => q.dat === false).map(q => `${q.ten}: ${q.giaTri}, không đạt (${q.gioiHan})`);
     if (ct.loai !== "mpn") [["Blank", "Blank"], ["CCS", "CCS"], ["Mẫu lặp", "mẫu lặp"], ["Thêm chuẩn", "mẫu thêm chuẩn"]].forEach(([d, n]) => { if (!kq.qc.some(q => q.ten.startsWith(d))) cb.push("Chưa có " + n); });
+    if (ct.loai === "mpn" && !kq.qc.length) cb.push("Chưa có mẫu Blank");
     if (ct.loai !== "mpn" && !kq.tieuChi) cb.push("Chưa có tiêu chí QC cho nền này");
     hop(`<h2>Hoàn thành ${ma.length} mẫu ${ct.ten}?</h2><ul>${ma.map(m => `<li>${e(m)}: <b>${e(kq.bc[m].text)}</b> ${ct.donVi}</li>`).join("")}</ul><p class="phu">Kết quả được lưu và ô ${e(ct.cot)} của các mẫu này được tích trong Google Sheet. Mẫu đã tích sẽ không hiện lại trên web.</p>
       ${cb.length ? `<div class="bao loi" style="margin-top:.75rem"><b>Cần xem lại</b><ul>${cb.map(x => `<li>${e(x)}</li>`).join("")}</ul><label class="xn"><input type="checkbox" id="xn"><span>Tôi đã xem và vẫn muốn lưu</span></label></div>` : ""}<div id="loigui" role="alert"></div>
@@ -217,10 +253,10 @@
   function goiTin(kq) {
     const ma = Object.keys(kq.bc), qcTxt = kq.qc.map(q => `${q.ten}: ${q.giaTri} [${q.dat === null ? "chưa đánh giá" : q.dat ? "đạt" : "không đạt"}]`).join("; ");
     const chung = [st.info.cb, st.info.th, st.info.nhan, st.info.ngay], dau = ["Người chuẩn bị", "Người thực hiện", "Ngày nhận mẫu", "Ngày thử nghiệm"];
-    if (ct.loai === "mpn") return { ct: ct.id, column: ct.cot, codes: ma, batch: st.me, headers: ["Mã mẫu"].concat(dau, ["Nhiệt độ LB", "LB bắt đầu", "LB kết thúc", "Nhiệt độ BGBL", "BGBL bắt đầu", "BGBL kết thúc"], T.MUC.map(x => "LB " + x + " mL"), T.MUC.map(x => "BGBL " + x + " mL"), ["Tổ hợp tra", "Kết quả (MPN/100 mL)", "Ghi chú"]),
-      rows: ma.map(m => { const r = st.rows[m], k = kq.mau[m], n = x => T.so(x) === null ? "" : T.so(x); return [m].concat(chung, [n(st.u.lbT), st.u.lb1, st.u.lb2, n(st.u.bgT), st.u.bg1, st.u.bg2], r.lb.map(n), r.bg.map(n), [k.ma.split("").join(" - "), k.text, r.ghi]); }) };
+    if (ct.loai === "mpn") return { ct: ct.id, column: ct.cot, codes: ma, batch: st.me, headers: ["Mã mẫu"].concat(dau, ["Nhiệt độ LB", "LB bắt đầu", "LB kết thúc", "Nhiệt độ BGBL", "BGBL bắt đầu", "BGBL kết thúc"], T.MUC.map((_, i) => "LB " + luy(i) + " mL"), T.MUC.map((_, i) => "BGBL " + luy(i) + " mL"), ["Tổ hợp tra", "Kết quả (MPN/100 mL)", "Ghi chú"]),
+      rows: (kq.qc.length ? ["Blank"] : []).concat(ma).map((m, i) => { const bl = kq.qc.length && !i, r = bl ? st.bk : st.rows[m], k = bl ? kq.qcblank : kq.mau[m], n = x => T.so(x) === null ? "" : T.so(x); return [m].concat(chung, [n(st.u.lbT), st.u.lb1, st.u.lb2, n(st.u.bgT), st.u.bg1, st.u.bg2], r.lb.map(n), r.bg.map(n), [(k.ma || "").split("").join(" - "), k.text || "", bl ? [kq.qc[0].dat === null ? "Blank chưa đánh giá" : kq.qc[0].dat ? "Blank đạt" : "Blank không đạt", r.ghi].filter(Boolean).join("; ") : r.ghi]); }) };
     const cot = ct.fields.concat(ct.loai === "uv" ? [{ k: "doc", label: "Số đọc máy UV" }] : []);
-    const thamSo = (ct.params || []).map(p => p.label + " = " + st.params[p.k]).concat("CCS = " + st.ccs, "Spike = " + st.spike, ct.loai === "uv" ? (st.mode === "abs" ? "Đọc Abs, a = " + st.dc.a + ", b = " + st.dc.b : "Đọc C đo") : [], ct.chuanHoaS2 && $("#ni2") ? "N I2: " + $("#ni2").textContent + ", S2- chuẩn: " + $("#cs2").textContent : []).join("; ");
+    const thamSo = (ct.params || []).map(p => p.label + " = " + st.params[p.k]).concat("CCS = " + st.ccs, "Spike = " + st.spike, ct.loai === "uv" ? (st.mode === "abs" ? "Đọc Abs, a = " + st.dc.a + ", b = " + st.dc.b : "Đọc C đo") : [], ct.chuanHoaS2 && $("#ni2") ? "N I2: " + $("#ni2").textContent + ", S2- chuẩn: " + $("#cs2").textContent : [], (DIEN[ct.id] || []).filter(d => st.dien[d[2][0]]).map(d => (d[0] === "ccs" ? "CCS, " : d[0] === "spike" ? "Spike, " : "") + d[1] + ": " + st.dien[d[2][0]])).join("; ");
     const rows = dong(chon()).map(([k, n, p, v, qc]) => { const r = ketQua(kq, k) || {}, b = !qc && kq.bc[n]; return r.c === undefined ? null : [n].concat(chung, [qc ? "QC" : v.nen], cot.map(f => f.k === "f" && /^b\d/.test(k) ? "" : T.so(v[f.k]) === null ? String(v[f.k] || "") : T.so(v[f.k])), [+r.c.toFixed(5), b ? b.text : "", v.ghi || "", thamSo, qcTxt]); }).filter(Boolean);
     return { ct: ct.id, column: ct.cot, codes: ma, batch: st.me, headers: ["Mã mẫu"].concat(dau, ["Nền"], cot.map(f => f.label), ["Kết quả (" + ct.donVi + ")", "Kết quả báo cáo", "Ghi chú", "Thông số mẻ", "Đánh giá QC"]), rows };
   }
@@ -281,18 +317,18 @@
       if (!qc) { x.bc = kph(ten); if (laQC && lap) x.gop = 1; }
       x.dat = q === true ? "x" : ""; x.kdat = q === false ? "x" : ""; return x;
     });
-    return { put, d, e: ev, g: [], dien: st.dien };
+    return { put, d, e: ev, g: [], dien: dienPhieu(sel) };
   }
   function phieuMPN(kq, sel, put) {
-    const M = T.MUC.map(x => String(x).replace(".", ",")), u = st.u, co = x => String(x === undefined ? "" : x).trim() !== "", gio = s => s ? s.slice(11, 16) + "\n" + s.slice(8, 10) + "/" + s.slice(5, 7) + "/" + s.slice(2, 4) : "";
+    const M = i => [["", "10"], ["^", String(1 - i).replace("-", "−")]], ong = (i, x) => M(i).concat([["", "\n(" + x + "/5)"]]), u = st.u, co = x => String(x === undefined ? "" : x).trim() !== "", gio = s => s ? s.slice(11, 16) + "\n" + s.slice(8, 10) + "/" + s.slice(5, 7) + "/" + s.slice(2, 4) : "";
     const h = (a, b) => { const x = (new Date(b) - new Date(a)) / 36e5; return a && b && x > 0 ? { n: +x.toFixed(1) } : ""; }, nh = x => { const v = T.so(x); return v === null ? null : Math.abs(v - 37) <= .5; };
     const d = [], g = [];
-    sel.forEach(m => {
-      const r = st.rows[m], k = kq.mau[m], muc = [0, 1, 2, 3, 4, 5].filter(i => co(r.lb[i]) || co(r.bg[i])), nhom = [];
+    (kq.qc.length ? [null] : []).concat(sel).forEach(ma => {
+      const m = ma || "Blank", r = ma ? st.rows[ma] : st.bk, k = ma ? kq.mau[ma] : kq.qcblank, muc = [0, 1, 2, 3, 4, 5].filter(i => co(r.lb[i]) || co(r.bg[i])), nhom = [];
       for (let i = 0; i < muc.length || !i; i += 3) nhom.push(muc.slice(i, i + 3));
-      nhom.forEach((ds, i) => { const x = { code: i ? m + " (tiếp)" : m, lb1: gio(u.lb1), lb2: gio(u.lb2), bg1: gio(u.bg1), bg2: gio(u.bg2) }, a = nh(u.lbT), b = nh(u.bgT); x.lD = a ? "x" : ""; x.lK = a === false ? "x" : ""; x.bD = b ? "x" : ""; x.bK = b === false ? "x" : ""; ds.forEach((l, j) => { x["l" + j] = co(r.lb[l]) ? M[l] + "\n(" + r.lb[l] + "/5)" : ""; x["b" + j] = co(r.bg[l]) ? M[l] + "\n(" + r.bg[l] + "/5)" : ""; }); d.push(x); });
+      nhom.forEach((ds, i) => { const x = { code: i ? m + " (tiếp)" : m, lb1: gio(u.lb1), lb2: gio(u.lb2), bg1: gio(u.bg1), bg2: gio(u.bg2) }, a = nh(u.lbT), b = nh(u.bgT); x.lD = a ? "x" : ""; x.lK = a === false ? "x" : ""; x.bD = b ? "x" : ""; x.bK = b === false ? "x" : ""; ds.forEach((l, j) => { x["l" + j] = co(r.lb[l]) ? ong(l, r.lb[l]) : ""; x["b" + j] = co(r.bg[l]) ? ong(l, r.bg[l]) : ""; }); d.push(x); });
       const c5 = muc.length > 5 ? muc.slice(k.i ? 1 : 0).slice(0, 5) : muc, o = { "0,0": m, "0,7": h(u.lb1, u.lb2), "2,7": h(u.bg1, u.bg2), "0,8": k.ma ? k.ma.split("").join(" - ") + (k.tra ? "\n" + k.tra : "") : "", "0,10": k.text || "" };
-      c5.forEach((l, j) => { o["0," + (j + 2)] = { n: T.MUC[l] }; o["1," + (j + 2)] = co(r.lb[l]) ? { n: +r.lb[l] } : ""; o["2," + (j + 2)] = co(r.bg[l]) ? { n: +r.bg[l] } : ""; }); g.push(o);
+      c5.forEach((l, j) => { o["0," + (j + 2)] = M(l); o["1," + (j + 2)] = co(r.lb[l]) ? { n: +r.lb[l] } : ""; o["2," + (j + 2)] = co(r.bg[l]) ? { n: +r.bg[l] } : ""; }); g.push(o);
     });
     return { put, d, e: [], g, dien: st.dien };
   }
@@ -307,7 +343,7 @@
       const b = await PHIEU[kieu]([phieu("bb"), phieu("bc")]), a = document.createElement("a");
       a.href = URL.createObjectURL(b); a.download = `BBXLM-BCTN ${ct.tenDay} ${[...new Set(chon().map(m => m.split("-")[0]))].slice(0, 3).join("_")} ${st.info.ngay || homNay()}.${kieu === "pdf" ? "pdf" : "xlsx"}`.replace(/[\\/:*?"<>|]/g, "-");
       a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
-      baoTin(`Đã xuất ${e(a.download)}.`);
+      baoTin(`Đã xuất ${e(a.download)}.${b.phong === "Tinos" ? " Trình duyệt này không cho đọc phông Times New Roman, nên PDF dùng phông Tinos có cùng cỡ và độ rộng chữ. Để có đúng Times New Roman, hãy xuất bằng Chrome hoặc Edge trên máy tính và bấm Cho phép khi được hỏi về phông chữ." : ""}`);
     } catch (x) { baoTin(`Chưa xuất được: ${e(x.message)}. Kiểm tra mạng rồi thử lại.`, 1); }
     nut.disabled = false; nut.textContent = cu; dangXuat = false;
   }
@@ -334,7 +370,7 @@
     st = hopSt(chep(b.st)); dongBo(); luu(); xem = "nhap"; trangChiTieu();
     const mat = b.ma.filter(m => !chon().includes(m)); if (mat.length) baoTin(`Các mẫu ${e(mat.join(", "))} không còn trong danh sách chờ nên không hiện.`, 1);
   }
-  const coSo = x => ct.loai === "mpn" ? Object.values(x.rows).some(r => r.lb.concat(r.bg).some(v => v !== "")) : x.blanks.concat(x.ccsRow, x.lap, x.sp, Object.values(x.rows)).some(r => String(r[ct.loai === "uv" ? "doc" : "v"] || "") !== "");
+  const coSo = x => ct.loai === "mpn" ? Object.values(x.rows).concat(x.bk || []).some(r => r.lb.concat(r.bg).some(v => v !== "")) : x.blanks.concat(x.ccsRow, x.lap, x.sp, Object.values(x.rows)).some(r => String(r[ct.loai === "uv" ? "doc" : "v"] || "") !== "");
   async function xuatNut(kieu, nut) {
     if (!nut.dataset.id) return xuat(kieu, nut);
     const b = tim(nut.dataset.id), cu = [st, maCo]; if (!b || dangXuat) return;
@@ -387,6 +423,7 @@
   document.addEventListener("input", ev => {
     const t = ev.target;
     if (t.dataset.dien) { const v = t.textContent.replace(/\s+/g, " ").trim(); if (v && v !== t.dataset.goc) st.dien[t.dataset.dien] = v; else delete st.dien[t.dataset.dien]; luu(); return; }
+    if (t.dataset.cd) { const x = t.value.trim(), v = t.dataset.loai === "d" ? ngayVN(x) : t.dataset.loai === "n" ? x.replace(".", ",") : x; JSON.parse(t.dataset.cd).forEach(k => { if (v) st.dien[k] = v; else delete st.dien[k]; }); luu(); return; }
     if (t.id === "xn") { $('[data-viec="gui"]').disabled = !t.checked; return; }
     if (t.dataset.p && !t.dataset.ve) { ghi(t); capNhat(); }
   });

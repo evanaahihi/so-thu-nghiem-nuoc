@@ -16,6 +16,20 @@
     })).catch(x => { nap = null; throw x; });
   }
 
+  /* PDF nhúng phông Times New Roman thật nếu trình duyệt cho đọc phông trên máy (Chrome, Edge trên máy tính).
+     Không được thì dùng Tinos, phông có cùng độ rộng chữ. Không đưa tệp Times New Roman lên web vì phông có bản quyền. */
+  const TNR = { "400Regular": "TimesNewRomanPSMT", "700Bold": "TimesNewRomanPS-BoldMT", "400Regular_Italic": "TimesNewRomanPS-ItalicMT", "700Bold_Italic": "TimesNewRomanPS-BoldItalicMT" };
+  let tnr = null;
+  async function phongMay() {
+    if (tnr || !g.queryLocalFonts) return tnr;
+    try {
+      const ds = await g.queryLocalFonts({ postscriptNames: Object.values(TNR) }), ra = {};
+      for (const k of Object.keys(TNR)) { const f = ds.find(x => x.postscriptName === TNR[k]); if (!f) return null; ra[k] = await (await f.blob()).arrayBuffer(); if (new DataView(ra[k]).getUint32(0) !== 0x00010000) return null; }
+      tnr = ra;
+    } catch (_) { }
+    return tnr;
+  }
+
   /* ---------- Công thức ở mục "Công thức tính" ---------- */
   const s = (t, sub, sup) => ({ t, sub, sup }), fr = (a, b) => ({ a, b });
   const CT = {
@@ -32,7 +46,7 @@
   };
   function veCongThuc(k, cao) {
     const Z = 4, H = cao * Z, f = Math.min(16 * Z, H / (CT[k].some(x => x.a) ? 2.45 : 1.6)), c = document.createElement("canvas"), x = c.getContext("2d");
-    const font = z => { x.font = `italic ${z}px Tinos,"Times New Roman",serif`; };
+    const font = z => { x.font = `italic ${z}px "Times New Roman",Tinos,serif`; };
     const rong = (p, z) => p.reduce((w, q) => { font(z); if (typeof q === "string") return w + x.measureText(q).width; if (q.a) return w + Math.max(rong(q.a, z), rong(q.b, z)) + z * .3; const a = x.measureText(q.t).width; font(z * .65); return w + a + Math.max(x.measureText(q.sub || "").width, x.measureText(q.sup || "").width) + z * .05; }, 0);
     const ve = (p, z, X, y) => p.forEach(q => {
       font(z);
@@ -95,7 +109,7 @@
     if (o.rs > 1) td.rowSpan = o.rs; if (o.cs > 1) td.colSpan = o.cs;
     td.style.cssText = `font-size:${z}px;text-align:${{ c: "center", r: "right" }[S.h] || (typeof o.v === "object" && o.v && "n" in o.v && !S.h ? "right" : "left")};vertical-align:${{ c: "middle", t: "top" }[S.v] || "bottom"};` + ["top", "right", "bottom", "left"].map((n, i) => +bd[i] ? `border-${n}:${bd[i] === "2" ? 1.6 : 1}px solid #000;` : "").join("");
     if (typeof o.v === "object" && o.v && "n" in o.v) { /* số không xuống dòng; cột hẹp thì thu nhỏ chữ */
-      thuoc.font = `${S.b ? "bold " : ""}${z}px Tinos,"Times New Roman",serif`; const rong = m.w.slice(o.c, o.c + o.cs).reduce((a, b) => a + b, 0) - 8, w = thuoc.measureText(chuSo(o.v)).width;
+      thuoc.font = `${S.b ? "bold " : ""}${z}px "Times New Roman",Tinos,serif`; const rong = m.w.slice(o.c, o.c + o.cs).reduce((a, b) => a + b, 0) - 8, w = thuoc.measureText(chuSo(o.v)).width;
       td.style.whiteSpace = "nowrap"; if (w > rong) td.style.fontSize = z * rong / w + "px";
     }
     const hop = o.xoay ? td.appendChild(el("span", "xoay")) : td;
@@ -148,13 +162,13 @@
   });
   const b64 = a => { const u = new Uint8Array(a); let r = ""; for (let i = 0; i < u.length; i += 32768) r += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(r); };
   async function pdf(ms) {
-    const P = (await Promise.all([napPdf(), phong()]))[0]; let d = null; const q = 72 / 96;
+    const may = await phongMay(), P = (await Promise.all([napPdf(), phong()]))[0], TEN = may ? "TimesNewRoman" : "Tinos", tep = may || byte; let d = null; const q = 72 / 96;
     await ngoai(async h => {
       for (const m of ms) {
         const cho = h.appendChild(el("div")), ds = await trang(m, cho);
         for (const p of ds) {
           const o = m.o === "l" ? "landscape" : "portrait";
-          if (!d) { d = new P({ unit: "pt", format: "a4", orientation: o, compress: true }); KIEU.forEach(([t, w, s]) => { d.addFileToVFS(t + ".ttf", b64(byte[t])); d.addFont(t + ".ttf", "Tinos", w === "bold" ? (s === "italic" ? "bolditalic" : "bold") : s); }); } else d.addPage("a4", o);
+          if (!d) { d = new P({ unit: "pt", format: "a4", orientation: o, compress: true }); KIEU.forEach(([t, w, s]) => { d.addFileToVFS(t + ".ttf", b64(tep[t])); d.addFont(t + ".ttf", TEN, w === "bold" ? (s === "italic" ? "bolditalic" : "bold") : s); }); } else d.addPage("a4", o);
           const R = p.getBoundingClientRect(), k = +p.dataset.k, X = x => (x - R.left) * q, Y = y => (y - R.top) * q;
           p.querySelectorAll("td").forEach(td => {
             const c = getComputedStyle(td), b = td.getBoundingClientRect();
@@ -164,7 +178,7 @@
           const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), r = document.createRange();
           for (let n; (n = w.nextNode());) {
             const e = n.parentElement, c = getComputedStyle(e), trong = e.closest(".bm-ruot"), z = parseFloat(c.fontSize) * (trong ? k : 1), dam = +c.fontWeight >= 600, ng = c.fontStyle === "italic";
-            d.setFont("Tinos", dam ? (ng ? "bolditalic" : "bold") : ng ? "italic" : "normal"); d.setFontSize(z * q);
+            d.setFont(TEN, dam ? (ng ? "bolditalic" : "bold") : ng ? "italic" : "normal"); d.setFontSize(z * q);
             const xo = e.closest(".xoay");
             if (xo) { const b = xo.getBoundingClientRect(); d.text(n.data, X(b.left + b.width / 2) + z * q * .32, Y(b.bottom), { angle: 90 }); continue; }
             n.data.replace(/[^\s]+/g, (t, at) => {
@@ -180,7 +194,7 @@
         }
       }
     });
-    return d.output("blob");
+    const b = d.output("blob"); b.phong = may ? "Times New Roman" : "Tinos"; return b;
   }
 
   /* ---------- Excel ---------- */
@@ -202,7 +216,7 @@
   async function excel(ms) {
     await ngoai(async h => { for (const m of ms) await trang(m, h.appendChild(el("div"))); });
     const DAU = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', NS = "http://schemas.openxmlformats.org/", REL = NS + "officeDocument/2006/relationships";
-    const phongs = ['<font><sz val="11"/><name val="Calibri"/></font>'], viens = ["<border><left/><right/><top/><bottom/><diagonal/></border>"], xfs = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'], fmts = [];
+    const phongs = ['<font><sz val="11"/><name val="Times New Roman"/><family val="1"/></font>'], viens = ["<border><left/><right/><top/><bottom/><diagonal/></border>"], xfs = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'], fmts = [];
     const them = (a, x) => { const i = a.indexOf(x); return i < 0 ? a.push(x) - 1 : i; };
     const font = (S, f, z) => `${S.b || /b/.test(f) ? "<b/>" : ""}${S.i ? "<i/>" : ""}<sz val="${z}"/>`;
     const xf = (o) => {

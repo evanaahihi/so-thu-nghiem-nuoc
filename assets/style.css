@@ -163,3 +163,4 @@ label.o.dai{margin-top:.75rem}.nutform{margin-top:.75rem}.loiform .bao{margin:.7
 @media(pointer:coarse),(max-width:900px){.nhapso .nhap input,.nhapso .nhap select{min-height:40px;font-size:1rem}}
 @media(max-width:600px){.nhapso .cuon{scroll-padding-left:7.6rem}.nhapso .nhap td:first-child,.nhapso .nhap thead tr:first-child th:first-child{min-width:7.2rem;font-size:.85rem;padding-left:.4rem}}
 .hang .o:has(input[type=datetime-local]){min-width:min(100%,215px)}
+.lien{white-space:nowrap}

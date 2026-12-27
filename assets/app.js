@@ -112,6 +112,7 @@
   const oChon = (duong, gt, ds, aria) => `<select data-p="${e(JSON.stringify(duong))}" data-ve="1" aria-label="${e(aria)}">${ds.map(([v, n]) => `<option value="${e(v)}" ${String(v) === String(gt) ? "selected" : ""}>${e(n)}</option>`).join("")}</select>`;
 
   function trangChiTieu() {
+    const keo = $(".nhapso .cuon"), traiCu = keo ? keo.scrollLeft : 0;
     const ds = cho(ct.id), sel = chon(), links = duLieu && duLieu.links && duLieu.links[ct.cot] || [];
     $("#chinh").className = ct.loai;
     $("#chinh").innerHTML = thongBao() + `<div class="tieude"><div><h1>${ct.tenDay}${ct.ten !== ct.tenDay ? " (" + ct.ten + ")" : ""}</h1><p><span class="kieu">${LOAI[ct.loai]}</span>, ${ct.method}${ct.buocSong ? ", bước sóng " + ct.buocSong : ""}</p></div>
@@ -126,6 +127,7 @@
     $("#chan").innerHTML = sel.length && xem !== "luu" ? `<div class="chan"><div><p id="tiendo"></p>${goc ? xuat : (xem === "nhap" ? nut("xoa", "Xoá số đã nhập") : "") + nut("nhap", "Lưu nháp") + xuat + nut("xong", "Hoàn thành mẫu", "chinh")}</div></div>` : "";
     if (sel.length && coForm() && (xem === "bb" || xem === "bc")) vePhieu();
     if (sel.length) capNhat();
+    const moi = $(".nhapso .cuon"); if (moi) moi.scrollLeft = traiCu;
   }
   function khoiMe() {
     let h = `<section class="khoi"><h2>Thông tin mẻ</h2><div class="hang">${o("Người chuẩn bị mẫu", ["info", "cb"], st.info.cb, 'autocomplete="off"')}${o("Người thực hiện", ["info", "th"], st.info.th, 'autocomplete="off"')}${o("Ngày nhận mẫu", ["info", "nhan"], st.info.nhan, 'type="date"')}${o("Ngày thử nghiệm", ["info", "ngay"], st.info.ngay, 'type="date"')}${o("Ngày hoàn tất", ["info", "xong"], st.info.xong, 'type="date"')}${o("Ngày nộp BCTN", ["info", "nop"], st.info.nop, 'type="date"')}${o("Mô tả mẫu", ["info", "moTa"], st.info.moTa, 'autocomplete="off"')}</div>`;
@@ -179,16 +181,16 @@
     const cot = cotDo();
     return `<section class="khoi nhapso"><h2>Số liệu thử nghiệm</h2><div class="hang" style="margin-bottom:.9rem"><label class="o rong">Mẫu làm lặp và thêm chuẩn${oChon(["qcOf"], st.qcOf, sel.map(m => [m, m]), "Mẫu làm lặp và thêm chuẩn")}</label>
       ${ct.loai === "uv" || ct.id === "cl" ? `<label class="o rong">Thu hồi spike tính trên${oChon(["spBasis"], st.spBasis, [["c", "Nồng độ trong mẫu gốc"], ["raw", "Dung dịch đo, sau pha loãng"]], "Thu hồi spike tính trên")}</label>` : ""}${ct.nhieuBlank ? `<button class="nut" data-viec="themblank">Thêm blank</button>${st.blanks.length > 1 ? '<button class="nut" data-viec="botblank">Bớt blank</button>' : ""}` : ""}</div>
-      <div class="cuon"><table class="nhap"><thead><tr><th>Mã mẫu</th><th>Nền</th>${cot.map(f => `<th>${f.label}</th>`).join("")}<th>Kết quả<br>${ct.donVi}</th><th>Báo cáo</th><th>Ghi chú</th></tr></thead><tbody>
-      ${dong(sel).map(([k, n, p, v, qc]) => `<tr class="${qc ? "qc" : ""}"><td>${e(n)}</td><td data-nhan="Nền mẫu">${qc ? "" : oChon(p.concat("nen"), v.nen, Object.entries(NEN), "Nền mẫu " + n)}</td>${cot.map(f => `<td data-nhan="${e(f.label)}">${f.k === "f" && k[0] === "b" && k !== "lap" ? "" : `<input ${f.time ? 'type="time"' : 'inputmode="decimal"'} class="${f.chinh ? "chinhnhap" : ""}" data-p="${e(JSON.stringify(p.concat(f.k)))}" value="${e(so1(v[f.k]))}" aria-label="${e(n + ", " + f.label)}" autocomplete="off">`}</td>`).join("")}<td class="kq" data-nhan="Kết quả (${e(ct.donVi)})" data-kq="${e(k)}"></td><td data-nhan="Báo cáo" data-bc="${e(k)}"></td><td data-nhan="Ghi chú"><input data-p="${e(JSON.stringify(p.concat("ghi")))}" value="${e(v.ghi)}" aria-label="${e("Ghi chú " + n)}"></td></tr>`).join("")}</tbody></table></div>
+      <p class="phu keo">Kéo ngang bảng để xem hết các cột.</p><div class="cuon"><table class="nhap"><thead><tr><th>Mã mẫu</th><th>Nền</th>${cot.map(f => `<th>${f.label}</th>`).join("")}<th>Kết quả<br>${ct.donVi}</th><th>Báo cáo</th><th>Ghi chú</th></tr></thead><tbody>
+      ${dong(sel).map(([k, n, p, v, qc]) => `<tr class="${qc ? "qc" : ""}"><td>${e(n)}</td><td>${qc ? "" : oChon(p.concat("nen"), v.nen, Object.entries(NEN), "Nền mẫu " + n)}</td>${cot.map(f => `<td>${f.k === "f" && k[0] === "b" && k !== "lap" ? "" : `<input ${f.time ? 'type="time"' : 'inputmode="decimal"'} class="${f.chinh ? "chinhnhap" : ""}" data-p="${e(JSON.stringify(p.concat(f.k)))}" value="${e(so1(v[f.k]))}" aria-label="${e(n + ", " + f.label)}" autocomplete="off">`}</td>`).join("")}<td class="kq" data-kq="${e(k)}"></td><td data-bc="${e(k)}"></td><td><input class="ghi" data-p="${e(JSON.stringify(p.concat("ghi")))}" value="${e(v.ghi)}" aria-label="${e("Ghi chú " + n)}"></td></tr>`).join("")}</tbody></table></div>
       <p class="phu">Không làm mẫu lặp hoặc mẫu spike thì để trống dòng đó.</p></section><section class="khoi"><h2>Kiểm soát chất lượng</h2><div id="qc"></div></section>`;
   }
   function khoiMPN(sel) {
     const dong2 = (ten, r, p, kq, tra) => {
-      const ip = (a, t) => T.MUC.map((_, i) => `<td class="ong ${a}" data-nhan="${luy(i)}"><input inputmode="numeric" maxlength="1" class="${a === "bg" ? "chinhnhap" : ""}" data-p="${e(JSON.stringify(p.concat(a, i)))}" value="${e(r[a][i])}" aria-label="${e(ten + ", " + t + ", " + luy(i) + " mL")}" autocomplete="off"></td>`).join("");
-      return `<tbody class="${kq === "qcblank" ? "qc" : ""}"><tr><td class="ma" rowspan="2">${e(ten)}${kq === "qcblank" ? " <small>Kiểm soát chất lượng</small>" : ""}</td><td class="mt lb">LB</td>${ip("lb", "LB")}<td class="cuoi" data-nhan="Dãy đầu để tra" rowspan="2">${oChon(p.concat("dau"), r.dau, [["", "Tự chọn"]].concat([0, 1, 2, 3].map(i => [i, luy(i) + " mL"])), "Dãy đầu " + ten)}</td><td class="cuoi" data-nhan="Tra bảng" rowspan="2" data-tra="${e(tra)}"></td><td rowspan="2" class="kq cuoi" data-nhan="Kết quả (${ct.donVi})" data-kq="${e(kq)}"></td><td class="cuoi" data-nhan="KQ báo cáo" rowspan="2"><input class="kqbc" data-p="${e(JSON.stringify(p.concat("bc")))}" data-kbc="${e(kq)}" value="${e(r.bc || "")}" aria-label="KQ báo cáo ${e(ten)}" autocomplete="off"><small class="phu"></small></td><td class="cuoi" data-nhan="Ghi chú" rowspan="2"><input data-p="${e(JSON.stringify(p.concat("ghi")))}" value="${e(r.ghi)}" aria-label="Ghi chú ${e(ten)}"></td></tr><tr><td class="mt bg">BGBL</td>${ip("bg", "BGBL")}</tr></tbody>`;
+      const ip = (a, t) => T.MUC.map((_, i) => `<td class="ong ${a}"><input inputmode="numeric" maxlength="1" class="${a === "bg" ? "chinhnhap" : ""}" data-p="${e(JSON.stringify(p.concat(a, i)))}" value="${e(r[a][i])}" aria-label="${e(ten + ", " + t + ", " + luy(i) + " mL")}" autocomplete="off"></td>`).join("");
+      return `<tbody class="${kq === "qcblank" ? "qc" : ""}"><tr><td class="ma" rowspan="2">${e(ten)}${kq === "qcblank" ? " <small>Kiểm soát chất lượng</small>" : ""}</td><td class="mt lb">LB</td>${ip("lb", "LB")}<td class="cuoi" rowspan="2">${oChon(p.concat("dau"), r.dau, [["", "Tự chọn"]].concat([0, 1, 2, 3].map(i => [i, luy(i) + " mL"])), "Dãy đầu " + ten)}</td><td class="cuoi" rowspan="2" data-tra="${e(tra)}"></td><td rowspan="2" class="kq cuoi" data-kq="${e(kq)}"></td><td class="cuoi" rowspan="2"><input class="kqbc" data-p="${e(JSON.stringify(p.concat("bc")))}" data-kbc="${e(kq)}" value="${e(r.bc || "")}" aria-label="KQ báo cáo ${e(ten)}" autocomplete="off"><small class="phu"></small></td><td class="cuoi" rowspan="2"><input class="ghi" data-p="${e(JSON.stringify(p.concat("ghi")))}" value="${e(r.ghi)}" aria-label="Ghi chú ${e(ten)}"></td></tr><tr><td class="mt bg">BGBL</td>${ip("bg", "BGBL")}</tr></tbody>`;
     };
-    return `<section class="khoi nhapso"><h2>Số ống dương tính (trên 5 ống)</h2><div class="cuon"><table class="nhap mpn5"><thead><tr><th rowspan="2">Mã mẫu</th><th rowspan="2">Môi trường</th><th colspan="6">Thể tích mẫu cấy (mL)</th><th rowspan="2">Dãy đầu để tra</th><th rowspan="2">Tra bảng</th><th rowspan="2">${ct.donVi}</th><th rowspan="2">KQ báo cáo</th><th rowspan="2">Ghi chú</th></tr><tr>${T.MUC.map((_, i) => `<th>${luy(i)}</th>`).join("")}</tr></thead>
+    return `<section class="khoi nhapso"><h2>Số ống dương tính (trên 5 ống)</h2><p class="phu keo">Kéo ngang bảng để xem hết các cột.</p><div class="cuon"><table class="nhap mpn5"><thead><tr><th rowspan="2">Mã mẫu</th><th rowspan="2">Môi trường</th><th colspan="6">Thể tích mẫu cấy (mL)</th><th rowspan="2">Dãy đầu để tra</th><th rowspan="2">Tra bảng</th><th rowspan="2">${ct.donVi}</th><th rowspan="2">KQ báo cáo</th><th rowspan="2">Ghi chú</th></tr><tr>${T.MUC.map((_, i) => `<th>${luy(i)}</th>`).join("")}</tr></thead>
       ${dong2("Blank", st.bk, ["bk"], "qcblank", "")}${sel.map(m => dong2(m, st.rows[m], ["rows", m], "m:" + m, m)).join("")}</table></div>
       <p class="phu">Kết quả = MPN tra bảng (5 ống × 3 nồng độ) × 10 / V mẫu ở dãy đầu, tính theo ống BGBL. Tự chọn lấy dãy pha loãng cao nhất còn đủ 5/5 ống dương và hai dãy kế tiếp. Với Blank, ống LB âm tính không cần nhập BGBL.</p><p class="phu">KQ báo cáo tự điền theo kết quả; kết quả &lt;1,8 ghi là KPH. Có thể sửa tay. Đổi số ống hoặc dãy đầu thì ô này tự điền lại.</p></section><section class="khoi"><h2>Kiểm soát chất lượng</h2><div id="qc"></div></section>`;
   }
@@ -218,6 +220,12 @@
     if (!kq.qc.length) return ct.loai === "mpn" ? "<p>Nhập số ống dương tính của Blank để đánh giá.</p>" : "<p>Nhập blank, CCS, mẫu lặp hoặc mẫu spike để đánh giá.</p>";
     return `<div class="cuon"><table><thead><tr><th>Mẫu kiểm soát</th><th>Giá trị</th><th>Giới hạn</th><th>Đánh giá</th></tr></thead><tbody>${kq.qc.map(q => `<tr><td>${e(q.ten)}</td><td>${e(q.giaTri)}</td><td>${e(q.gioiHan || "Không có tiêu chí")}</td><td>${nhanQC(q)}</td></tr>`).join("")}</tbody></table></div>${ct.loai === "mpn" ? "" : `<p class="phu">Tiêu chí theo nền ${NEN[kq.nenQC].toLowerCase()}${kq.tieuChi ? "" : ": file BCTN chưa có tiêu chí cho nền này"}.</p>`}`;
   }
+  /* Mỗi ô rộng vừa đủ để thấy trọn số đang có; cột lấy theo ô rộng nhất. */
+  function vuaO() {
+    document.querySelectorAll(".nhapso .nhap input:not([type=time]):not([maxlength])").forEach(i => { const n = i.value.length; i.style.minWidth = n > 4 ? `calc(${Math.min(n, 40) + 1}ch + .8rem + 2px)` : ""; });
+    document.querySelectorAll(".nhapso").forEach(k => { const c = k.querySelector(".cuon"); k.classList.toggle("conkeo", c.scrollWidth > c.clientWidth + 1); });
+  }
+  addEventListener("resize", vuaO);
   function capNhat() {
     const kq = tinh(), sel = chon();
     document.querySelectorAll("[data-kq]").forEach(td => {
@@ -233,6 +241,7 @@
       const n = T.nI2(st.s2.i1, st.s2.i2, st.s2.i3), c = n === null ? null : T.cS2(st.s2.s1, n, st.s2.s2, st.s2.s3, st.s2.s4);
       $("#ni2").textContent = n === null ? "–" : T.hien(n, 4) + " N"; $("#cs2").textContent = c === null ? "–" : T.hien(c, 2) + " mg/L";
     }
+    vuaO();
     if ($("#tiendo")) $("#tiendo").textContent = `${Object.keys(kq.bc).length}/${sel.length} mẫu đã có kết quả`;
     return kq;
   }

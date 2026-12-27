@@ -143,22 +143,23 @@ label.o.dai{margin-top:.75rem}.nutform{margin-top:.75rem}.loiform .bao{margin:.7
 @media(max-width:600px){.thang12{grid-template-columns:repeat(6,1fr)}.thang12 button{white-space:nowrap;font-size:.85rem}.lich{gap:2px}.lich button{min-height:66px;padding:.2rem;font-size:.66rem}.lich button span{padding:0 .1rem;text-align:center}}
 @media print{.ben,.dau,.man,#chan,.kin,#ttso{display:none!important}.comenu{padding:0;background:#fff}main{padding:0!important}.khoi{border:0;padding:0}.cuon{overflow:visible;margin:0;padding:0}tr,li{break-inside:avoid}}
 
-/* Bảng nhập số: đủ chỗ thì là bảng, hẹp (điện thoại, iPad) thì mỗi mẫu thành một thẻ để thấy trọn số, không phải kéo ngang */
-.nhapso{container-type:inline-size}
-.mpn5 .ong input{min-width:48px;text-align:center}.mpn5 .mt{font-weight:500}.mpn5 .ma small{display:block;font-weight:400;color:var(--phu)}.mpn5 tr:last-child td.mt{position:static;min-width:0}.mpn5 thead th{position:static!important}.mpn5 thead tr:last-child th{text-align:center;min-width:0!important}.mpn5 thead th[colspan]{text-align:center;border-bottom:0}
-@container(max-width:1060px){
-.nhapso .cuon{overflow:visible;margin:0;padding:0}.nhap,.nhap tbody{display:block}.nhap thead{display:none}
-.nhap:not(.mpn5) tr,.mpn5 tbody{display:grid;gap:.6rem .75rem;border:1px solid var(--ke);border-radius:8px;padding:.75rem .85rem;margin-bottom:.75rem}
-.nhap:not(.mpn5) tr{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
-.nhap:not(.mpn5) tr.qc,.mpn5 tbody.qc{background:var(--nen)}
-.nhap td,.nhap td:first-child{display:block;position:static;border:0;padding:0;min-width:0;max-width:none;background:none}
-.nhap td:first-child{grid-column:1/-1;font-weight:700;font-size:1.02rem;color:var(--muc)}
-.nhap td[data-nhan]::before{content:attr(data-nhan);display:block;font-size:.85rem;font-weight:400;color:var(--phu);margin-bottom:.15rem;overflow-wrap:anywhere}
-.nhap td[data-nhan]:empty{display:none}
-.nhap:not(.mpn5) td[data-nhan]{display:flex;flex-direction:column;justify-content:flex-end}.nhap:not(.mpn5) td[data-nhan]:empty{display:none}
-.nhap td input,.nhap td select,.nhap td .chinhnhap,.nhap td input[type=time]{min-width:0;width:100%;field-sizing:fixed}
-.mpn5 tbody{grid-template-columns:repeat(6,minmax(0,1fr));gap:.5rem .4rem}.mpn5 tr{display:contents}
-.mpn5 td.mt{grid-column:1/-1;font-weight:600;margin-top:.2rem}.mpn5 td.lb{order:1}.mpn5 td.bg{order:2}.mpn5 td.cuoi{order:3;grid-column:span 3}.mpn5 td.cuoi:last-child{grid-column:1/-1}
-.mpn5 td.ong{text-align:center}.mpn5 td.ong::before{color:var(--muc)}.mpn5 .ong input{padding:.35rem .1rem;min-width:0}
-}
+/* Bảng nhập số: luôn là bảng, cột chỉ rộng vừa đủ (app.js nới ô theo số đang có), thiếu chỗ thì kéo ngang; cột mã mẫu đứng yên */
+.nhapso .cuon{margin:0;padding:0;border:1px solid var(--ke);border-radius:8px;width:fit-content;max-width:100%;scroll-padding:0 1rem 0 9rem;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.nhapso .keo{display:none}.nhapso.conkeo .keo{display:block;margin:0 0 .4rem}
+.nhapso .nhap{width:auto;border-collapse:separate;border-spacing:0;font-size:.9rem}
+.nhapso .nhap th,.nhapso .nhap td{width:1px;padding:.2rem .25rem}
+.nhapso .nhap th{font-size:.8rem;line-height:1.25;padding:.4rem .3rem;border-bottom:1px solid var(--ke);background:var(--nen)}
+.nhapso .nhap tr:last-child td{border-bottom:0}
+.nhapso .nhap .qc td{background:var(--nen)}
+.nhapso .nhap td:first-child,.nhapso .nhap thead tr:first-child th:first-child{min-width:8.6rem;max-width:none;padding-left:.6rem;overflow-wrap:normal;border-right:1px solid var(--ke)}
+.nhapso .nhap input,.nhapso .nhap select{min-height:34px;padding:.15rem .4rem;font-size:.95rem;border-radius:5px}
+.nhapso .nhap td input,.nhapso .nhap td .chinhnhap{min-width:3.9rem;field-sizing:fixed}
+.nhapso .nhap td input[type=time]{min-width:7.4rem}.nhapso .nhap td select{min-width:7.8rem}.nhapso .nhap td .ghi{min-width:7.5rem}
+.nhapso .nhap .kq{min-width:4.6rem;padding-left:.5rem}.nhapso .nhap [data-bc]{min-width:4rem}.nhapso .nhap [data-tra]{white-space:nowrap;min-width:6.4rem}
+.nhapso .mpn5 tbody td{border-bottom:0}.nhapso .mpn5 tbody+tbody tr:first-child td{border-top:1px solid var(--ke2)}
+.nhapso .mpn5 tr:last-child td.mt{position:static;min-width:0;font-weight:500;border-right:0;padding-left:.25rem}.nhapso .mpn5 td.mt{font-weight:500}
+.nhapso .mpn5 thead tr:last-child th{position:static;min-width:0;text-align:center}.mpn5 thead th[colspan]{text-align:center}
+.nhapso .mpn5 td.ong input{min-width:2.6rem;text-align:center;padding:.15rem}.mpn5 .ma small{display:block;font-weight:400;color:var(--phu)}
+@media(pointer:coarse),(max-width:900px){.nhapso .nhap input,.nhapso .nhap select{min-height:40px;font-size:1rem}}
+@media(max-width:600px){.nhapso .cuon{scroll-padding-left:7.6rem}.nhapso .nhap td:first-child,.nhapso .nhap thead tr:first-child th:first-child{min-width:7.2rem;font-size:.85rem;padding-left:.4rem}}
 .hang .o:has(input[type=datetime-local]){min-width:min(100%,215px)}

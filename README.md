@@ -40,7 +40,7 @@ Mỗi chỉ tiêu có một sheet `KQ …` trong cùng file, tự tạo ở lầ
 
 Mỗi chỉ tiêu có thẻ **BBXLM** và **BCTN** dựng theo biểu mẫu của phòng thí nghiệm (`assets/bieu-mau.js`). Phenol chưa có biểu mẫu. Bấm **Xuất Excel** hoặc **Xuất PDF** để tải một file gồm cả hai phiếu.
 
-**Lưu nháp** và phiếu của mẻ đã hoàn thành nằm ở thẻ **Đã lưu**, chỉ trên trình duyệt đang dùng.
+**Lưu nháp** và phiếu của mẻ đã hoàn thành nằm ở thẻ **Đã lưu**, dùng chung cho mọi máy qua sheet `ĐÃ LƯU` (tự tạo ở lần lưu đầu tiên; đừng sửa tay sheet này). Mất mạng thì bản lưu nằm trên máy và tự gửi khi có mạng. Hai máy cùng sửa một bản thì web giữ cả hai.
 
 ## Sửa cấu hình
 

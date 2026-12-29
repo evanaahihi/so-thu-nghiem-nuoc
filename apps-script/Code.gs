@@ -5,31 +5,126 @@
 var SHEET_ID = '';              // ID Google Sheet, là đoạn giữa /d/ và /edit trong link
 var TEN_SHEET = 'Trang tính1';  // sheet chứa danh sách mẫu; không thấy thì dùng sheet đầu tiên
 var FOLDER_ID = '';             // ID thư mục Drive chứa BCTN và BBXLM; để trống nếu không cần nút mở biểu mẫu
+var TEN_MIEN = 'gmail.com';     // tên miền email được đăng nhập, phần sau dấu @; nhiều tên miền thì ngăn bằng dấu phẩy
+var SHEET_NGUOI = 'NGƯỜI DÙNG'; // sheet ghi email được phép vào: tích ô là được vào, bỏ tích là chặn
+var SO_NGAY = 30;               // số ngày giữ đăng nhập trên một máy
 
 // Cột trên sheet : tên thư mục con trên Drive
 var COT = { 'S2-': 'S2-', 'CL-': 'CL-', 'CL2': 'CL2', 'COLIFORM': 'COLIFORM', 'ĐỘ CỨNG': 'ĐỘ CỨNG', 'SO42-': 'SO4', 'CHĐBM': 'CHĐBM', 'PHENOL': 'PHENOL', 'F-': 'F-' };
 
-/** Chạy một lần. Mã truy cập hiện ở Nhật ký thực thi. Chạy lại không đổi mã. */
+/** Chạy một lần sau khi dán mã để cấp quyền đọc Sheet và gửi email. Chạy lại không làm ai bị đăng xuất. */
 function caiDat() {
-  var p = PropertiesService.getScriptProperties();
-  if (!p.getProperty('PIN')) p.setProperty('PIN', Utilities.getUuid().replace(/-/g, '').slice(0, 12));
-  if (FOLDER_ID) p.setProperty('LINKS', JSON.stringify(docLink_()));
-  Logger.log('Mã truy cập: ' + p.getProperty('PIN'));
+  if (!mien_().length) throw new Error('Chưa điền TEN_MIEN ở đầu file');
+  if (FOLDER_ID) PropertiesService.getScriptProperties().setProperty('LINKS', JSON.stringify(docLink_()));
+  taoNguoiDung_();
+  Logger.log('Số email được phép vào: ' + Object.keys(duocPhep_(true)).length + ' (sửa ở sheet ' + SHEET_NGUOI + ')');
+  Logger.log('Tên miền được đăng nhập: ' + mien_().join(', '));
+  Logger.log('Số email còn gửi được hôm nay: ' + MailApp.getRemainingDailyQuota());
   Logger.log('Số mẫu còn chờ: ' + danhSach_().length);
 }
 
-/** Chạy hàm này khi cần đổi mã truy cập. */
-function doiMa() {
-  PropertiesService.getScriptProperties().deleteProperty('PIN');
-  caiDat();
+/** Đăng xuất mọi người trên mọi máy. */
+function dangXuatTatCa() {
+  var p = PropertiesService.getScriptProperties(), k = Object.keys(p.getProperties()).filter(function (x) { return x.indexOf('TK_') === 0; });
+  k.forEach(function (x) { p.deleteProperty(x); });
+  Logger.log('Đã đăng xuất ' + k.length + ' máy');
+}
+
+/** Xem ai đang đăng nhập. Muốn chặn ai: bỏ tích ở sheet NGƯỜI DÙNG. */
+function xemDangNhap() {
+  var a = PropertiesService.getScriptProperties().getProperties();
+  Object.keys(a).filter(function (x) { return x.indexOf('TK_') === 0; }).forEach(function (x) {
+    var t = JSON.parse(a[x]); Logger.log(t.e + ', đăng nhập ' + new Date(t.l).toLocaleString('vi-VN') + (t.h < Date.now() ? ', đã hết hạn' : '') + (duocVao_(t.e) ? '' : ', đang bị chặn'));
+  });
+}
+
+/* ---------- Đăng nhập bằng email ---------- */
+function ds_(x) { return String(x || '').toLowerCase().split(/[\s,;]+/).map(function (v) { return v.replace(/^@/, ''); }).filter(String); }
+function mien_() { return ds_(TEN_MIEN); }
+/** Gmail coi a.b@gmail.com và ab@gmail.com là một hộp thư, nên so sánh theo cùng một dạng. */
+function dang_(x) { var v = String(x || '').trim().toLowerCase().split('@'); if (v.length !== 2) return ''; if (v[1] === 'googlemail.com') v[1] = 'gmail.com'; return (v[1] === 'gmail.com' ? v[0].replace(/\./g, '') : v[0]) + '@' + v[1]; }
+/** Các email đã tích ở sheet NGƯỜI DÙNG. Nhớ tạm 60 giây nên bỏ tích có hiệu lực sau tối đa 1 phút. */
+function duocPhep_(moi) {
+  var c = CacheService.getScriptCache(), cu = moi ? null : c.get('NGUOI');
+  if (cu) return JSON.parse(cu);
+  var sh = file_().getSheetByName(SHEET_NGUOI), ds = {};
+  if (sh) sh.getDataRange().getValues().slice(1).forEach(function (h) { var e = dang_(h[0]); if (e && h[1] === true) ds[e] = 1; });
+  c.put('NGUOI', JSON.stringify(ds), 60);
+  return ds;
+}
+function duocVao_(e) { return duocPhep_()[dang_(e)] === 1; }
+function taoNguoiDung_() {
+  var ss = file_(); if (ss.getSheetByName(SHEET_NGUOI)) return;
+  var sh = ss.insertSheet(SHEET_NGUOI, ss.getSheets().length), toi = Session.getEffectiveUser().getEmail();
+  sh.getRange(1, 1, 1, 3).setValues([['EMAIL', 'ĐƯỢC VÀO', 'GHI CHÚ']]).setFontWeight('bold');
+  sh.getRange(2, 2, 100, 1).insertCheckboxes();
+  if (toi) sh.getRange(2, 1, 1, 3).setValues([[toi, true, 'Chủ dự án']]);
+  sh.setFrozenRows(1); sh.setColumnWidth(1, 280);
+}
+function bam_(x) { return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(x), Utilities.Charset.UTF_8)); }
+function email_(x) {
+  var e = String(x || '').trim().toLowerCase(), m = e.match(/^[a-z0-9._%-]+@([a-z0-9.-]+)$/);
+  if (!mien_().length) throw new Error('Chưa điền TEN_MIEN ở đầu Code.gs');
+  if (!m || e.length > 100) throw new Error('Địa chỉ email chưa đúng.');
+  if (mien_().indexOf(m[1]) < 0) throw new Error('Chỉ email @' + mien_().join(', @') + ' đăng nhập được.');
+  if (!duocVao_(e)) throw new Error('Email này chưa được cấp quyền. Nhờ người quản lý thêm vào sheet ' + SHEET_NGUOI + ' và tích ô ĐƯỢC VÀO.');
+  return dang_(e);
+}
+function khoaDN_() { var k = LockService.getScriptLock(); if (!k.tryLock(15000)) throw new Error('Máy chủ đang bận, hãy thử lại.'); return k; }
+
+function xinMa_(b) {
+  var e = email_(b.email), k = khoaDN_();
+  try {
+    var c = CacheService.getScriptCache(), gio = Math.floor(Date.now() / 36e5), k1 = 'D' + gio + e, k2 = 'D' + gio, n1 = +c.get(k1) || 0, n2 = +c.get(k2) || 0;
+    if (c.get('CHO' + e)) throw new Error('Mã vừa được gửi. Chờ 1 phút rồi hãy xin mã mới.');
+    if (n1 >= 5 || n2 >= 40) throw new Error('Đã xin mã quá nhiều lần. Hãy thử lại sau 1 giờ.');
+    if (MailApp.getRemainingDailyQuota() < 1) throw new Error('Hôm nay đã hết lượt gửi email. Hãy thử lại vào ngày mai.');
+    var ma = ('00000' + parseInt(Utilities.getUuid().slice(0, 8), 16) % 1000000).slice(-6);
+    MailApp.sendEmail({ to: e, name: 'Sổ thử nghiệm nước', subject: 'Mã đăng nhập Sổ thử nghiệm nước: ' + ma,
+      body: 'Mã đăng nhập của bạn là ' + ma + '\n\nMã dùng được trong 10 phút. Không đưa mã này cho người khác.\nNếu bạn không xin mã, hãy bỏ qua email này.' });
+    c.put('MA' + e, JSON.stringify({ m: bam_(e + ma), n: 0, h: Date.now() + 6e5 }), 600);
+    c.put('CHO' + e, '1', 60); c.put(k1, String(n1 + 1), 3600); c.put(k2, String(n2 + 1), 3600);
+    return { ok: true };
+  } finally { k.releaseLock(); }
+}
+
+function dangNhap_(b) {
+  var e = email_(b.email), k = khoaDN_();
+  try {
+    var c = CacheService.getScriptCache(), x = JSON.parse(c.get('MA' + e) || 'null');
+    if (!x || x.h < Date.now()) throw new Error('Mã đã hết hạn. Hãy xin mã mới.');
+    if (bam_(e + String(b.ma || '').replace(/\D/g, '')) !== x.m) {
+      if (++x.n >= 5) { c.remove('MA' + e); throw new Error('Nhập sai quá 5 lần. Hãy xin mã mới.'); }
+      c.put('MA' + e, JSON.stringify(x), 600); throw new Error('Mã chưa đúng. Còn ' + (5 - x.n) + ' lần thử.');
+    }
+    c.remove('MA' + e);
+    var p = PropertiesService.getScriptProperties(), a = p.getProperties(), cua = [];
+    Object.keys(a).forEach(function (i) { if (i.indexOf('TK_') !== 0) return; var t = JSON.parse(a[i]); if (t.h < Date.now()) p.deleteProperty(i); else if (t.e === e) cua.push([t.l, i]); });
+    cua.sort(function (u, v) { return v[0] - u[0]; }).slice(9).forEach(function (u) { p.deleteProperty(u[1]); }); // mỗi email tối đa 10 máy
+    var tk = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+    p.setProperty('TK_' + bam_(tk), JSON.stringify({ e: e, l: Date.now(), h: Date.now() + SO_NGAY * 864e5 }));
+    p.deleteProperty('PIN'); // mã truy cập dùng chung trước đây không còn hiệu lực, kể cả ở các URL cũ
+    return { ok: true, tk: tk, email: e };
+  } finally { k.releaseLock(); }
+}
+
+/** Email của người đang đăng nhập, hoặc '' nếu chưa đăng nhập, hết hạn, bị chặn hay sai tên miền. */
+function nguoi_(tk) {
+  if (!/^[0-9a-f]{64}$/.test(String(tk || ''))) return '';
+  var t = JSON.parse(PropertiesService.getScriptProperties().getProperty('TK_' + bam_(tk)) || 'null');
+  return t && t.h > Date.now() && mien_().indexOf(t.e.split('@')[1]) >= 0 && duocVao_(t.e) ? t.e : '';
 }
 
 function doGet() { return tra_({ ok: false, error: 'Web App đang chạy. Hãy mở trang web nhập liệu.' }); }
 
 function doPost(e) {
   try {
-    var b = JSON.parse(e.postData.contents), p = PropertiesService.getScriptProperties(), pin = p.getProperty('PIN');
-    if (!pin || String(b.pin) !== pin) return tra_({ ok: false, error: 'SAI_MA' });
+    var b = JSON.parse(e.postData.contents), p = PropertiesService.getScriptProperties();
+    if (b.action === 'chedo') return tra_({ ok: true, email: true });
+    if (b.action === 'xinma') return tra_(xinMa_(b));
+    if (b.action === 'dangnhap') return tra_(dangNhap_(b));
+    if (!nguoi_(b.tk)) return tra_({ ok: false, error: 'CAN_DANG_NHAP' });
+    if (b.action === 'dangxuat') { p.deleteProperty('TK_' + bam_(b.tk)); return tra_({ ok: true }); }
     if (b.action === 'list') return tra_({ ok: true, samples: danhSach_(), links: JSON.parse(p.getProperty('LINKS') || '{}') });
     if (b.action === 'dashboard') return tra_(tongHop_(JSON.parse(p.getProperty('LINKS') || '{}')));
     if (b.action === 'so') return tra_(so_(b.items || []));

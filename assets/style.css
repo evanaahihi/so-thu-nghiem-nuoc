@@ -194,7 +194,11 @@ main{padding:1.1rem 1rem 6rem}.khoi{padding:1rem}
 }
 
 /* Màn hình đăng nhập */
-.khoacua{padding-left:0!important}.khoacua>:not(#cua){display:none!important}
+.khoacua{padding-left:0!important}.khoacua>:not(#cua):not(#hop[open]){display:none!important}
 #cua{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:1.25rem}
 #cua form{width:100%;max-width:420px;margin:0;padding:1.75rem 1.5rem;display:grid;gap:.9rem}#cua p{margin:0}#cua h1{font-size:1.5rem}.hieu2{font-weight:700;color:var(--phu)}
 #cua .nut{justify-content:center;min-height:46px}#cua .bao{margin:0}#cua input{min-height:46px}#cma{font-size:1.4rem!important;letter-spacing:.3em;font-variant-numeric:tabular-nums}
+
+/* Cài như ứng dụng */
+.ben>[data-viec=cai]{margin-bottom:0}.cachcai{border-top:1px solid var(--ke);padding:.6rem 0}.cachcai summary{font-weight:600;cursor:pointer;min-height:32px}.cachcai :is(ol,ul){margin:.3rem 0;padding-left:1.4rem}.cachcai li{margin:.25rem 0}
+.ungdung .chan>div,.ungdung .ben{padding-bottom:1.3rem}

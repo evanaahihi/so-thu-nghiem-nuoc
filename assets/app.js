@@ -57,6 +57,21 @@
     return true;
   }
 
+  /* ---------- Cài như ứng dụng ---------- */
+  const daCai = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches, laIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1;
+  let moiCai = null;
+  addEventListener("beforeinstallprompt", ev => { ev.preventDefault(); moiCai = ev; });
+  addEventListener("appinstalled", () => { moiCai = null; document.querySelectorAll('[data-viec="cai"]').forEach(x => x.remove()); });
+  if (daCai && laIOS) document.documentElement.classList.add("ungdung");
+  if (!$('link[rel="manifest"]')) document.head.insertAdjacentHTML("beforeend", '<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="assets/icon-180.png"><link rel="icon" href="assets/icon-192.png"><meta name="apple-mobile-web-app-title" content="Sổ nước"><meta name="theme-color" content="#cbe7f3">');
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
+  async function cai() {
+    if (moiCai) { const m = moiCai; moiCai = null; m.prompt(); return; }
+    const may = laIOS ? "ios" : /Android/.test(navigator.userAgent) ? "android" : "maytinh";
+    const cach = { ios: ["iPhone, iPad", ["Mở trang này bằng Safari.", "Bấm nút Chia sẻ (ô vuông có mũi tên lên).", "Chọn Thêm vào MH chính, rồi bấm Thêm."]], android: ["Điện thoại Android", ["Mở trang này bằng Chrome.", "Bấm nút ba chấm ở góc trên.", "Chọn Cài đặt ứng dụng hoặc Thêm vào màn hình chính."]], maytinh: ["Máy tính", ["Chrome, Edge: bấm biểu tượng cài đặt ở cuối thanh địa chỉ, rồi chọn Cài đặt.", "Safari trên Mac: vào menu Tệp, chọn Thêm vào Dock."]] };
+    hop(`<h2>Cài ứng dụng</h2>${[may, ...Object.keys(cach).filter(k => k !== may)].map((k, i) => `<details class="cachcai" ${i ? "" : "open"}><summary>${cach[k][0]}</summary>${k === "maytinh" ? "<ul>" : "<ol>"}${cach[k][1].map(x => `<li>${x}</li>`).join("")}${k === "maytinh" ? "</ul>" : "</ol>"}</details>`).join("")}<p class="phu">Sau khi cài, mở ứng dụng và đăng nhập một lần.</p><div class="hang"><button class="nut chinh" data-viec="dong">Đóng</button></div>`);
+  }
+
   /* ---------- Khung trang ---------- */
   const MUC = ["mau", "chi-tieu", "danh-sach", "xong", "chua", "phan-tich", "lich", "gio", "bao-cao", "viec"];
   const muc = () => ct ? "" : ({ "ket-qua": "danh-sach" })[location.hash.slice(1)] || (MUC.includes(location.hash.slice(1)) ? location.hash.slice(1) : "mau");
@@ -69,7 +84,7 @@
       ${nhom("tq", "Tổng quan", l("mau", "SL mẫu tổng", nha("mau")) + l("chi-tieu", "SL theo chỉ tiêu", nha("chi-tieu")) + l("danh-sach", "Bảng danh sách mẫu", nha("danh-sach")) + `<div class="con">${l("xong", "Mẫu đã hoàn thành", nha("xong")) + l("chua", "Mẫu chưa hoàn thành", nha("chua"))}</div>`)}
       ${nhom("pt", "Phân tích &amp; Báo cáo", l("phan-tich", "Tất cả chỉ tiêu", nha("phan-tich")) + Object.values(CT).map(c => l(c.id, c.ten, c.page)).join(""))}
       <div class="le">${l("lich", "Lịch theo tháng", nha("lich")) + l("gio", "Giờ làm việc", nha("gio")) + l("bao-cao", "Báo cáo công việc", nha("bao-cao")) + l("viec", "Task &amp; note", nha("viec"))}</div></div>
-      <button class="nut" data-viec="ketnoi">Kết nối</button></nav><main id="chinh"><p class="phu">Đang tải danh sách mẫu…</p><div class="cho-tai"></div><div class="cho-tai cao"></div></main><div id="chan"></div><dialog id="hop"></dialog>`);
+      ${daCai ? "" : '<button class="nut" data-viec="cai">Cài ứng dụng</button>'}<button class="nut" data-viec="ketnoi">Kết nối</button></nav><main id="chinh"><p class="phu">Đang tải danh sách mẫu…</p><div class="cho-tai"></div><div class="cho-tai cao"></div></main><div id="chan"></div><dialog id="hop"></dialog>`);
     const nho = kho.get("lab.menu"); if (nho) Object.keys(nho).forEach(k => bung(k, nho[k])); else bung("tq", true);
     moNhom(); tabs(); const dgo = $("#ben [aria-current]"), khu = $(".ds-muc"); if (dgo) khu.scrollTop = dgo.getBoundingClientRect().bottom - khu.getBoundingClientRect().bottom + 60;
     requestAnimationFrame(() => requestAnimationFrame(() => $("#ben").classList.add("dong")));
@@ -354,12 +369,17 @@
   async function vePhieu() { const p = $("#phieu"); p.style.zoom = 1; await PHIEU.trang(phieu(xem), p, true); coTrang(); }
   addEventListener("resize", coTrang);
   const baoTin = (t, loi) => { const h = $("#tin"); h.innerHTML = `<div class="bao ${loi ? "loi" : "tot"}">${t}</div>`; h.scrollIntoView({ block: "nearest" }); };
+  let fileCho = null;
   async function xuat(kieu, nut) {
     if (dangXuat) return; dangXuat = true; const cu = nut.textContent; nut.disabled = true; nut.textContent = "Đang xuất…";
     try {
       const b = await PHIEU[kieu]([phieu("bb"), phieu("bc")]), a = document.createElement("a");
       a.href = URL.createObjectURL(b); a.download = `BBXLM-BCTN ${ct.tenDay} ${[...new Set(chon().map(m => m.split("-")[0]))].slice(0, 3).join("_")} ${st.info.ngay || homNay()}.${kieu === "pdf" ? "pdf" : "xlsx"}`.replace(/[\\/:*?"<>|]/g, "-");
-      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
+      /* Ứng dụng đã cài trên iPhone, iPad không có mục Tải về: đưa file qua bảng Chia sẻ để lưu vào Tệp, in hoặc gửi đi. */
+      const f = new File([b], a.download, { type: kieu === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+      if (daCai && laIOS && navigator.canShare && navigator.canShare({ files: [f] })) { fileCho = f; hop(`<h2>File đã sẵn sàng</h2><p>${e(f.name)}</p><div class="hang"><button class="nut" data-viec="dong">Đóng</button><button class="nut chinh" data-viec="chiase">Lưu hoặc chia sẻ</button></div>`); }
+      else a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
       baoTin(`Đã xuất ${e(a.download)}.${b.phong === "Tinos" ? " Trình duyệt này không cho đọc phông Times New Roman, nên PDF dùng phông Tinos có cùng cỡ và độ rộng chữ. Để có đúng Times New Roman, hãy xuất bằng Chrome hoặc Edge trên máy tính và bấm Cho phép khi được hỏi về phông chữ." : ""}`);
     } catch (x) { baoTin(`Chưa xuất được: ${e(x.message)}. Kiểm tra mạng rồi thử lại.`, 1); }
     nut.disabled = false; nut.textContent = cu; dangXuat = false;
@@ -480,7 +500,7 @@
       ${buoc2 ? `<p>Đã gửi mã 6 số đến <b>${e(n.email)}</b>. Mã dùng được trong 10 phút. Nếu chưa thấy, hãy xem cả mục thư rác.</p><label class="o">Mã 6 số<input id="cma" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></label>`
         : `<p>Dùng Gmail đã được cấp quyền. Web sẽ gửi mã đăng nhập đến hộp thư đó.</p><label class="o">Địa chỉ Gmail<input id="cemail" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" value="${e(n.email || (kho.get("lab.caidat") || {}).emailCu || "")}"></label>`}
       <div id="cloi" role="alert">${tin ? `<div class="bao loi">${e(tin)}</div>` : ""}</div>
-      <button class="nut chinh" type="submit">${buoc2 ? "Đăng nhập" : "Gửi mã"}</button>${buoc2 ? '<button class="nut" type="button" data-cua="lai">Dùng email khác hoặc xin mã mới</button>' : ""}</form>`;
+      <button class="nut chinh" type="submit">${buoc2 ? "Đăng nhập" : "Gửi mã"}</button>${buoc2 ? '<button class="nut" type="button" data-cua="lai">Dùng email khác hoặc xin mã mới</button>' : daCai ? "" : '<button class="nut" type="button" data-viec="cai">Cài ứng dụng</button>'}</form>`;
     $("#cua input").focus();
   }
   document.addEventListener("click", ev => { if (ev.target.closest('[data-cua="lai"]')) { nhoCua.set({ email: nhoCua.get().email, luc: 0 }); veCua(); } });
@@ -527,7 +547,7 @@
     if (ev.target.closest("#ben a")) menu(false);
     const b = ev.target.closest("[data-viec]"); if (!b) return;
     ({
-      bung: () => { const s = b.closest("[data-nhom]"), mo = !s.classList.contains("mo"); bung(s.dataset.nhom, mo); kho.set("lab.menu", Object.fromEntries([...document.querySelectorAll("[data-nhom]")].map(x => [x.dataset.nhom, x.classList.contains("mo")]))); }, menu: () => menu(!document.body.classList.contains("momenu")), ketnoi: () => { menu(false); ketNoi(); }, dong: () => $("#hop").close(), tailai: ve, xong, gui: () => gui(b), excel: () => xuatNut("excel", b), pdf: () => xuatNut("pdf", b),
+      bung: () => { const s = b.closest("[data-nhom]"), mo = !s.classList.contains("mo"); bung(s.dataset.nhom, mo); kho.set("lab.menu", Object.fromEntries([...document.querySelectorAll("[data-nhom]")].map(x => [x.dataset.nhom, x.classList.contains("mo")]))); }, menu: () => menu(!document.body.classList.contains("momenu")), ketnoi: () => { menu(false); ketNoi(); }, cai: () => { menu(false); cai(); }, chiase: () => { const f = fileCho; if (f) navigator.share({ files: [f] }).then(() => { $("#hop").close(); fileCho = null; }, () => { }); }, dong: () => $("#hop").close(), tailai: ve, xong, gui: () => gui(b), excel: () => xuatNut("excel", b), pdf: () => xuatNut("pdf", b),
       nhap: () => { const ok = luuPhieu({ id: st.me, xong: false, ma: chon(), st: chep(st) }, st.ban); if (ok) { st.ban = ok; luu(); } trangChiTieu(); baoTin(ok ? "Đã lưu nháp BBXLM và BCTN. Mở lại ở mục Đã lưu" + (laThu() ? "." : ", trên máy này hoặc máy khác.") : "Chưa lưu được nháp vì bộ nhớ trình duyệt đã đầy hoặc bị chặn. Hãy xuất Excel để giữ số liệu.", !ok); },
       mo: () => voiPhieu(b, x => moPhieu(x)), mothat: () => { $("#hop").close(); if (banCho) moPhieu(banCho, 1); banCho = null; }, vememoi: () => { veMeMoi(); xem = "nhap"; dongBo(); trangChiTieu(); },
       xoaphieu: () => hop(`<h2>Xoá bản đã lưu?</h2><p>${e(tim(b.dataset.id).ten)}. ${laThu() ? "Bản này" : "Bản này sẽ mất trên mọi máy và"} không khôi phục được. Kết quả đã hoàn thành trong Google Sheet không thay đổi.</p><div class="hang"><button class="nut" data-viec="dong">Giữ lại</button><button class="nut chinh" data-viec="xoaphieuthat" data-id="${e(b.dataset.id)}">Xoá bản này</button></div>`),

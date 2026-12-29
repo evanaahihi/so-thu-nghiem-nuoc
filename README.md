@@ -30,6 +30,10 @@ Muốn ô checkbox tự hiện theo cột CT TỔNG HỢP: thêm tệp `apps-scr
 
 Sau khi sửa `Code.gs`: **Triển khai > Quản lý các bản triển khai**, bấm bút chì, chọn **Phiên bản mới**, **Triển khai**. URL giữ nguyên.
 
+## Hồ sơ và chat
+
+Mỗi tài khoản tự đặt tên và ảnh đại diện (sheet **HỒ SƠ**). Chat có một phòng chung và tin riêng giữa hai người (sheet **TIN NHẮN**); hai sheet tự tạo khi dùng lần đầu. Web chỉ trả tin riêng cho hai người trong cuộc, nhưng ai mở được Google Sheet đều đọc được mọi tin.
+
 ## Cài như ứng dụng
 
 Bấm **Cài ứng dụng** trên web (hoặc trong Safari trên iPhone, iPad: **Chia sẻ > Thêm vào MH chính**). `sw.js` luôn lấy bản mới khi có mạng và mở bản đã tải khi mất mạng. Thêm trang hoặc file mới thì ghi vào danh sách `VO` trong `sw.js`.

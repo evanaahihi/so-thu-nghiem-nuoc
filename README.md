@@ -14,11 +14,17 @@ Web nhập số liệu cho 9 chỉ tiêu, nối với Google Sheet danh sách m�
 
 1. Mở [script.google.com](https://script.google.com) bằng tài khoản sửa được Google Sheet, chọn **Dự án mới**. Không dán vào script có sẵn trong Sheet.
 2. Xoá hàm mẫu, dán toàn bộ `apps-script/Code.gs`, điền `SHEET_ID` và `FOLDER_ID` rồi lưu.
-3. Chọn hàm `caiDat`, bấm **Chạy** và cấp quyền. Mã truy cập hiện ở **Nhật ký thực thi**.
+3. Chọn hàm `caiDat`, bấm **Chạy** và cấp quyền, gồm cả quyền gửi email.
 4. Chọn **Triển khai > Tùy chọn triển khai mới > Ứng dụng web**. Thực thi bằng: **Tôi**. Người có quyền truy cập: **Bất kỳ ai**. Sao chép URL kết thúc bằng `/exec`.
-5. Trên web bấm **Kết nối**, dán URL và mã truy cập. Muốn mọi máy có sẵn URL thì dán vào `assets/config.js`; mỗi máy vẫn phải nhập mã.
+5. Dán URL vào `assets/config.js`.
 
-Không ghi mã truy cập vào repo. Đổi mã bằng cách chạy hàm `doiMa`.
+## Đăng nhập
+
+Người dùng nhập email thuộc `TEN_MIEN` và có trong sheet **NGƯỜI DÙNG** (hàm `caiDat` tự tạo), nhận mã 6 số qua email rồi nhập mã. Mỗi máy giữ đăng nhập 30 ngày (`SO_NGAY`). Apps Script kiểm tra phiên đăng nhập ở mọi yêu cầu.
+
+- Đăng xuất mọi máy: chạy hàm `dangXuatTatCa`.
+- Xem ai đang đăng nhập: chạy hàm `xemDangNhap`.
+- Cho một người vào: ghi email vào sheet **NGƯỜI DÙNG** và tích ô **ĐƯỢC VÀO**. Chặn: bỏ tích, có hiệu lực sau tối đa 1 phút.
 
 Muốn ô checkbox tự hiện theo cột CT TỔNG HỢP: thêm tệp `apps-script/TuTaoO.gs` vào cùng dự án rồi chạy `caiTuTaoO` một lần.
 
@@ -30,7 +36,7 @@ Số lượng mẫu theo ngày, tháng, năm; tình trạng 9 chỉ tiêu; kết
 
 ## Giờ làm việc, task và note
 
-Lưu ở hai sheet **CHẤM CÔNG** và **TASK NOTE**, tự tạo khi ghi mục đầu tiên. Khi mất mạng, mục mới được giữ trên máy và tự gửi khi mở lại web. Đừng sửa cột **ID**. Ai có mã truy cập đều xem và sửa được các mục này.
+Lưu ở hai sheet **CHẤM CÔNG** và **TASK NOTE**, tự tạo khi ghi mục đầu tiên. Khi mất mạng, mục mới được giữ trên máy và tự gửi khi mở lại web. Đừng sửa cột **ID**. Ai đăng nhập được đều xem và sửa được các mục này.
 
 ## Kết quả lưu ở đâu
 

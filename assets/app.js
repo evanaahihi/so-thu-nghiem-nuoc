@@ -11,7 +11,7 @@
 
   /* ---------- Kết nối Google Sheet ---------- */
   const MAU_THU = [["THU-NT1", ["s2", "cl", "chdbm", "coliform"]], ["THU-NT2", ["cl", "cl2", "coliform"]], ["THU-NN1", ["cl", "docung", "so4", "f"]], ["THU-NN2", ["docung", "so4", "f", "phenol"]], ["THU-NM1", ["so4", "f", "chdbm", "coliform"]], ["THU-NT3", ["s2", "cl2", "phenol"]]];
-  async function goi(action, body) {
+  async function goi(action, body, lai) {
     if (laThu()) {
       const xong = kho.get("lab.thu") || {};
       if (action === "complete") { body.codes.forEach(m => { xong[body.ct + "|" + m] = 1; }); kho.set("lab.thu", xong); return { ok: true, done: body.codes }; }
@@ -22,7 +22,11 @@
     const r = await fetch(c.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ action, pin: c.pin, tk: c.tk }, body)) });
     const j = await r.json();
     if (!j.ok && j.error === "CAN_DANG_NHAP") {
-      const m = caiDat(); if (m.tk === c.tk && m.pin === c.pin) moCua(c.tk ? "Phiên đăng nhập đã hết. Hãy đăng nhập lại." : "");
+      const m = caiDat();
+      if (m.tk !== c.tk && m.tk && !lai) return goi(action, body, 1); // thẻ khác vừa đăng nhập lại
+      /* Một câu trả lời lạc không được làm mất phiên: hỏi lại trước khi hiện màn hình đăng nhập. Yêu cầu bị từ chối chưa hề được xử lý nên gửi lại là an toàn. */
+      if (c.tk && !lai) { await new Promise(x => setTimeout(x, 2000)); return goi(action, body, 1); }
+      if (m.tk === c.tk && m.pin === c.pin) moCua(!c.tk ? "" : j.ly === "chan" ? "Tài khoản này không còn được cấp quyền. Nhờ người quản lý tích lại ô ĐƯỢC VÀO." : "Phiên đăng nhập đã hết. Hãy đăng nhập lại.");
       throw new Error("cần đăng nhập lại");
     }
     if (!j.ok) throw new Error(j.error || "Máy chủ báo lỗi");
@@ -488,13 +492,25 @@
   /* ---------- Sự kiện ---------- */
   /* Màn hình đăng nhập: che cả trang cho đến khi máy chủ nhận mã gửi qua email. Số đang nhập dở vẫn nằm trên máy. */
   const nhoCua = { get() { try { return JSON.parse(sessionStorage.getItem("lab.cua")) || {}; } catch (_) { return {}; } }, set(x) { try { sessionStorage.setItem("lab.cua", JSON.stringify(x)); } catch (_) { } } };
-  function moCua(tin) {
-    kho.set("lab.caidat", { url: caiDat().url, emailCu: (kho.get("lab.caidat") || {}).email || (kho.get("lab.caidat") || {}).emailCu || "" }); dem.set({}); duLieu = null;
+  function moCua(tin, dangXuatHan) {
+    const cu = kho.get("lab.caidat") || {}, tkCu = dangXuatHan ? "" : cu.tk || cu.tkCu || "";
+    kho.set("lab.caidat", { url: caiDat().url, tkCu, luc: cu.luc, emailCu: (kho.get("lab.caidat") || {}).email || (kho.get("lab.caidat") || {}).emailCu || "" }); dem.set({}); duLieu = null;
     if ($("#hop").open) $("#hop").close();
     document.body.classList.remove("momenu"); document.body.classList.add("khoacua");
     if (!$("#cua")) document.body.insertAdjacentHTML("beforeend", '<div id="cua"></div>');
-    veCua(tin);
+    veCua(tin); clearInterval(henCua); if (tkCu) henCua = setInterval(thuPhienCu, 20000);
   }
+  /* Phiên vừa bị từ chối được giữ lại và thử lại khi đang ở màn hình đăng nhập; máy chủ nhận thì vào thẳng, không phải xin mã. */
+  let henCua = 0;
+  async function thuPhienCu() {
+    const c = kho.get("lab.caidat") || {}; if (!$("#cua")) return clearInterval(henCua);
+    if (c.tk) return vaoLai(); if (!c.tkCu) return clearInterval(henCua); if (document.hidden) return;
+    try {
+      const j = await (await fetch(caiDat().url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "list", tk: c.tkCu }) })).json(), n = kho.get("lab.caidat") || {};
+      if (j.ok && $("#cua") && !n.tk && n.tkCu === c.tkCu) { kho.set("lab.caidat", { url: c.url, tk: c.tkCu, email: c.emailCu, luc: c.luc }); vaoLai(); }
+    } catch (_) { }
+  }
+  function vaoLai() { clearInterval(henCua); nhoCua.set({}); if ($("#cua")) $("#cua").remove(); document.body.classList.remove("khoacua"); tenNut(); moTrang(); }
   function veCua(tin) {
     const n = nhoCua.get(), buoc2 = n.email && Date.now() - n.luc < 6e5;
     $("#cua").innerHTML = `<form class="khoi" novalidate><p class="hieu2">Sổ thử nghiệm nước</p><h1>${buoc2 ? "Nhập mã trong email" : "Đăng nhập"}</h1>
@@ -515,8 +531,9 @@
     try {
       if (o1) { await goi("xinma", { email: gt }); nhoCua.set({ email: gt, luc: Date.now() }); return veCua(); }
       const r = await goi("dangnhap", { email: nhoCua.get().email, ma: gt });
-      if (!kho.set("lab.caidat", { url: caiDat().url, tk: r.tk, email: r.email })) return bao("Trình duyệt đang chặn lưu dữ liệu nên không giữ được đăng nhập. Hãy tắt chế độ ẩn danh.");
-      nhoCua.set({}); try { sessionStorage.setItem("lab.moivao", "1"); } catch (_) { } $("#cua").remove(); document.body.classList.remove("khoacua"); tenNut(); moTrang();
+      if (!kho.set("lab.caidat", { url: caiDat().url, tk: r.tk, email: r.email, luc: Date.now() })) return bao("Trình duyệt đang chặn lưu dữ liệu nên không giữ được đăng nhập. Hãy tắt chế độ ẩn danh.");
+      try { sessionStorage.setItem("lab.moivao", "1"); navigator.storage.persist().catch(() => { }); } catch (_) { } // xin trình duyệt không tự dọn dữ liệu đăng nhập
+      vaoLai();
     } catch (x) { bao(x instanceof TypeError || x instanceof SyntaxError ? "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại." : x.message); }
     finally { nut.disabled = false; nut.textContent = chu; }
   });
@@ -559,7 +576,7 @@
       botblank: () => { st.blanks.pop(); luu(); trangChiTieu(); },
       xoa: () => hop(`<h2>Xoá số đã nhập?</h2><p>Toàn bộ số liệu đang nhập dở của ${ct.tenDay} trên máy này sẽ mất. Google Sheet không thay đổi.</p><div class="hang"><button class="nut" data-viec="dong">Giữ lại</button><button class="nut chinh" data-viec="xoathat">Xoá số đã nhập</button></div>`),
       xoathat: () => { kho.del(KHOA); st = moiMe(); dongBo(); $("#hop").close(); trangChiTieu(); },
-      dangxuat: async () => { b.disabled = true; try { await goi("dangxuat", {}); } catch (_) { } kho.del("lab.chat"); moCua(); },
+      dangxuat: async () => { b.disabled = true; try { await goi("dangxuat", {}); } catch (_) { } kho.del("lab.chat"); moCua("", 1); },
       luuketnoi: () => {
         const u = window.API_URL ? "" : $("#kurl").value.trim();
         if (u && !/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)) { $("#loigui").innerHTML = '<div class="bao loi">URL phải bắt đầu bằng https://script.google.com/ và kết thúc bằng /exec.</div>'; return; }

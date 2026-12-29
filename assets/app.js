@@ -4,7 +4,8 @@
   const e = s => String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const so1 = x => typeof x === "number" ? String(x).replace(".", ",") : x;
   const kho = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (_) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (_) { return false; } }, del(k) { try { localStorage.removeItem(k); } catch (_) { } } };
-  const caiDat = () => { const c = kho.get("lab.caidat") || {}; return { url: window.API_URL || c.url || "", pin: c.pin || "" }; };
+  const caiDat = () => { const c = kho.get("lab.caidat") || {}; return { url: window.API_URL || c.url || "", pin: c.pin || "", tk: c.tk || "", email: c.email || "" }; };
+  const coQuyen = () => { const c = caiDat(); return !!(c.tk || c.pin); };
   const laThu = () => !caiDat().url;
   let duLieu = null, st = null, loiTai = "", dangGui = false, xem = ["bb", "bc", "luu"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "nhap", maCo = null, goc = null, dangXuat = false;
 
@@ -18,8 +19,12 @@
       return { ok: true, links: {}, samples: MAU_THU.map(([code, c]) => ({ code, name: "", cts: c.filter(x => !xong[x + "|" + code]).map(x => CT[x].cot) })) };
     }
     const c = caiDat();
-    const r = await fetch(c.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ action, pin: c.pin }, body)) });
+    const r = await fetch(c.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ action, pin: c.pin, tk: c.tk }, body)) });
     const j = await r.json();
+    if (!j.ok && j.error === "CAN_DANG_NHAP") {
+      const m = caiDat(); if (m.tk === c.tk && m.pin === c.pin) moCua(c.tk ? "Phiên đăng nhập đã hết. Hãy đăng nhập lại." : "");
+      throw new Error("cần đăng nhập lại");
+    }
     if (!j.ok) throw new Error(j.error || "Máy chủ báo lỗi");
     return j;
   }
@@ -27,7 +32,7 @@
   /* Dữ liệu lần đọc trước (chỉ trong thẻ trình duyệt này) để đổi trang là thấy ngay, rồi đọc lại Sheet ở phía sau. */
   const dem = { get() { try { return JSON.parse(sessionStorage.getItem("lab.dem")) || {}; } catch (_) { return {}; } }, set(x) { try { sessionStorage.setItem("lab.dem", JSON.stringify(x)); } catch (_) { } } };
   function tuDem() {
-    const d = dem.get(); if (laThu() || !caiDat().pin) return false;
+    const d = dem.get(); if (laThu() || !coQuyen()) return false;
     if (ct ? !d.samples : !d.bang) return false;
     duLieu = ct ? { links: d.links || {}, samples: d.samples } : tuBang(d.bang); return true;
   }
@@ -35,7 +40,7 @@
   let soLan = 0;
   async function tai() {
     const lan = ++soLan; let moi = null, loi = "";
-    if (!laThu() && !caiDat().pin) { duLieu = null; loiTai = "Máy này chưa có mã truy cập. Bấm Kết nối để nhập mã."; return true; }
+    if (!laThu() && !coQuyen()) { duLieu = null; loiTai = "Máy này chưa có mã truy cập. Bấm Kết nối để nhập mã."; return true; }
     document.body.classList.add("dangtai");
     try {
       if (!ct && window.DASHBOARD) {
@@ -381,7 +386,7 @@
   }
   const chuaCap = "Apps Script chưa có phần đồng bộ bản lưu. Hãy cập nhật Code.gs; trong lúc đó các bản chỉ nằm trên máy này.";
   function dongBoPhieu() {
-    if (laThu() || !caiDat().pin) return Promise.resolve();
+    if (laThu() || !coQuyen()) return Promise.resolve();
     if (dangDB) { dangDB.lai = true; return dangDB.viec; }
     const d = dangDB = { lai: false }; ttLuu = "Đang đồng bộ với Google Sheet…"; veTTLuu();
     return d.viec = (async () => {
@@ -460,14 +465,51 @@
   }
 
   /* ---------- Sự kiện ---------- */
+  /* Màn hình đăng nhập: che cả trang cho đến khi máy chủ nhận mã gửi qua email. Số đang nhập dở vẫn nằm trên máy. */
+  const nhoCua = { get() { try { return JSON.parse(sessionStorage.getItem("lab.cua")) || {}; } catch (_) { return {}; } }, set(x) { try { sessionStorage.setItem("lab.cua", JSON.stringify(x)); } catch (_) { } } };
+  function moCua(tin) {
+    kho.set("lab.caidat", { url: caiDat().url, emailCu: (kho.get("lab.caidat") || {}).email || (kho.get("lab.caidat") || {}).emailCu || "" }); dem.set({}); duLieu = null;
+    if ($("#hop").open) $("#hop").close();
+    document.body.classList.remove("momenu"); document.body.classList.add("khoacua");
+    if (!$("#cua")) document.body.insertAdjacentHTML("beforeend", '<div id="cua"></div>');
+    veCua(tin);
+  }
+  function veCua(tin) {
+    const n = nhoCua.get(), buoc2 = n.email && Date.now() - n.luc < 6e5;
+    $("#cua").innerHTML = `<form class="khoi" novalidate><p class="hieu2">Sổ thử nghiệm nước</p><h1>${buoc2 ? "Nhập mã trong email" : "Đăng nhập"}</h1>
+      ${buoc2 ? `<p>Đã gửi mã 6 số đến <b>${e(n.email)}</b>. Mã dùng được trong 10 phút. Nếu chưa thấy, hãy xem cả mục thư rác.</p><label class="o">Mã 6 số<input id="cma" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></label>`
+        : `<p>Dùng Gmail đã được cấp quyền. Web sẽ gửi mã đăng nhập đến hộp thư đó.</p><label class="o">Địa chỉ Gmail<input id="cemail" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" value="${e(n.email || (kho.get("lab.caidat") || {}).emailCu || "")}"></label>`}
+      <div id="cloi" role="alert">${tin ? `<div class="bao loi">${e(tin)}</div>` : ""}</div>
+      <button class="nut chinh" type="submit">${buoc2 ? "Đăng nhập" : "Gửi mã"}</button>${buoc2 ? '<button class="nut" type="button" data-cua="lai">Dùng email khác hoặc xin mã mới</button>' : ""}</form>`;
+    $("#cua input").focus();
+  }
+  document.addEventListener("click", ev => { if (ev.target.closest('[data-cua="lai"]')) { nhoCua.set({ email: nhoCua.get().email, luc: 0 }); veCua(); } });
+  document.addEventListener("submit", async ev => {
+    if (!ev.target.closest("#cua")) return; ev.preventDefault();
+    const nut = $("#cua .chinh"), o1 = $("#cemail"), o2 = $("#cma"), bao = t => { $("#cloi").innerHTML = `<div class="bao loi">${e(t)}</div>`; (o1 || o2).focus(); }; if (nut.disabled) return;
+    const gt = (o1 || o2).value.trim();
+    if (o1 && !/^\S+@\S+\.\S+$/.test(gt)) return bao("Nhập đầy đủ địa chỉ email, ví dụ ten@gmail.com.");
+    if (o2 && gt.replace(/\D/g, "").length !== 6) return bao("Mã gồm 6 số.");
+    const chu = nut.textContent; nut.disabled = true; nut.textContent = o1 ? "Đang gửi mã…" : "Đang kiểm tra…";
+    try {
+      if (o1) { await goi("xinma", { email: gt }); nhoCua.set({ email: gt, luc: Date.now() }); return veCua(); }
+      const r = await goi("dangnhap", { email: nhoCua.get().email, ma: gt });
+      if (!kho.set("lab.caidat", { url: caiDat().url, tk: r.tk, email: r.email })) return bao("Trình duyệt đang chặn lưu dữ liệu nên không giữ được đăng nhập. Hãy tắt chế độ ẩn danh.");
+      nhoCua.set({}); $("#cua").remove(); document.body.classList.remove("khoacua"); tenNut(); moTrang();
+    } catch (x) { bao(x instanceof TypeError || x instanceof SyntaxError ? "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại." : x.message); }
+    finally { nut.disabled = false; nut.textContent = chu; }
+  });
+  const tenNut = () => { const n = $('[data-viec="ketnoi"]'); if (n) n.textContent = caiDat().tk ? "Tài khoản" : "Kết nối"; };
   function ketNoi() {
     const c = caiDat();
+    if (c.tk) return hop(`<h2>Tài khoản</h2><p>Đang đăng nhập bằng <b>${e(c.email)}</b>.</p><p class="phu">Đăng xuất không xoá số đang nhập dở và các bản đã lưu trên máy này.</p><div class="hang"><button class="nut" data-viec="dong">Đóng</button><button class="nut chinh" data-viec="dangxuat">Đăng xuất</button></div>`);
     hop(`<h2>Kết nối Google Sheet</h2>${window.API_URL ? "" : `<label class="o">URL Web App của Apps Script<input id="kurl" value="${e(c.url)}" placeholder="https://script.google.com/macros/s/…/exec"></label>`}<label class="o">Mã truy cập<input id="kpin" type="password" value="${e(c.pin)}" autocomplete="off"></label><p class="phu">${window.API_URL ? "Mã chỉ lưu trên trình duyệt này, mỗi máy nhập một lần." : "Hai mục này chỉ lưu trên trình duyệt này. Để trống URL thì web chạy bằng dữ liệu thử."}</p><div id="loigui" role="alert"></div><div class="hang"><button class="nut" data-viec="dong">Đóng</button><button class="nut chinh" data-viec="luuketnoi">Lưu và kết nối</button></div>`);
   }
   const dungTrang = () => { if (ct) { veMeMoi(); if (!st) st = hopSt(kho.get(KHOA) || {}); dongBo(); } tabs(); ct ? trangChiTieu() : trangChu(); };
   async function ve() { if (await tai()) dungTrang(); dongBoSo(); dongBoPhieu(); }
   const dongBoSo = () => { if (window.SO && !ct) SO.dongBo({ goi, laThu, e, hop, hien, muc, doiMuc: () => tabs(), CT, duLieu, homNay: homNay() }); };
   async function moTrang() {
+    if (!laThu() && !coQuyen()) { try { await goi("chedo", {}); return moCua(); } catch (x) { if (x.message !== "SAI_MA") return moCua("Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại."); } }
     dongBoSo(); setTimeout(dongBoPhieu, 0);
     const co = tuDem(); if (co) dungTrang();
     const cu = JSON.stringify(duLieu);
@@ -495,6 +537,7 @@
       botblank: () => { st.blanks.pop(); luu(); trangChiTieu(); },
       xoa: () => hop(`<h2>Xoá số đã nhập?</h2><p>Toàn bộ số liệu đang nhập dở của ${ct.tenDay} trên máy này sẽ mất. Google Sheet không thay đổi.</p><div class="hang"><button class="nut" data-viec="dong">Giữ lại</button><button class="nut chinh" data-viec="xoathat">Xoá số đã nhập</button></div>`),
       xoathat: () => { kho.del(KHOA); st = moiMe(); dongBo(); $("#hop").close(); trangChiTieu(); },
+      dangxuat: async () => { b.disabled = true; try { await goi("dangxuat", {}); } catch (_) { } moCua(); },
       luuketnoi: () => {
         const u = window.API_URL ? "" : $("#kurl").value.trim();
         if (u && !/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)) { $("#loigui").innerHTML = '<div class="bao loi">URL phải bắt đầu bằng https://script.google.com/ và kết thúc bằng /exec.</div>'; return; }
@@ -519,5 +562,5 @@
   document.addEventListener("focusout", ev => { const t = ev.target; if (t.dataset.dien && !t.textContent.trim()) t.textContent = t.dataset.goc; });
   document.addEventListener("keydown", ev => { if (ev.target.dataset && ev.target.dataset.dien && ev.key === "Enter") { ev.preventDefault(); ev.target.blur(); } });
   document.addEventListener("keydown", ev => { if (ev.key === "Escape" && document.body.classList.contains("momenu")) { menu(false); $('.dau [data-viec="menu"]').focus(); } });
-  khung(); moTrang();
+  khung(); tenNut(); moTrang();
 })();

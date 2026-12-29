@@ -192,3 +192,9 @@ main{padding:1.1rem 1rem 6rem}.khoi{padding:1rem}
 .hieu{padding:1rem 1rem .8rem;font-size:1.02rem}.ben section>button,.le a[data-muc]{padding-left:1rem;padding-right:.9rem}.ben a[data-muc]{padding-left:1.4rem;padding-right:.9rem}.con a[data-muc]{padding-left:2rem;font-size:.9rem}.le a[data-muc]{padding-left:1rem}
 .ben>.nut{margin:.6rem 1rem 1rem}
 }
+
+/* Màn hình đăng nhập */
+.khoacua{padding-left:0!important}.khoacua>:not(#cua){display:none!important}
+#cua{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:1.25rem}
+#cua form{width:100%;max-width:420px;margin:0;padding:1.75rem 1.5rem;display:grid;gap:.9rem}#cua p{margin:0}#cua h1{font-size:1.5rem}.hieu2{font-weight:700;color:var(--phu)}
+#cua .nut{justify-content:center;min-height:46px}#cua .bao{margin:0}#cua input{min-height:46px}#cma{font-size:1.4rem!important;letter-spacing:.3em;font-variant-numeric:tabular-nums}

@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Sổ thử nghiệm nước",
+  "short_name": "Sổ nước",
+  "description": "Nhập số liệu, BBXLM và BCTN cho 9 chỉ tiêu nước",
+  "lang": "vi",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eff8fc",
+  "theme_color": "#cbe7f3",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

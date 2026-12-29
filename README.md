@@ -30,6 +30,10 @@ Muốn ô checkbox tự hiện theo cột CT TỔNG HỢP: thêm tệp `apps-scr
 
 Sau khi sửa `Code.gs`: **Triển khai > Quản lý các bản triển khai**, bấm bút chì, chọn **Phiên bản mới**, **Triển khai**. URL giữ nguyên.
 
+## Cài như ứng dụng
+
+Bấm **Cài ứng dụng** trên web (hoặc trong Safari trên iPhone, iPad: **Chia sẻ > Thêm vào MH chính**). `sw.js` luôn lấy bản mới khi có mạng và mở bản đã tải khi mất mạng. Thêm trang hoặc file mới thì ghi vào danh sách `VO` trong `sw.js`.
+
 ## Trang tổng quan
 
 Số lượng mẫu theo ngày, tháng, năm; tình trạng 9 chỉ tiêu; kết quả tổng hợp từng mã mẫu. Ngày nhận lấy theo thứ tự: cột **NGÀY NHẬN MẪU** trong Sheet (nếu có), 6 số đầu của mã mẫu (năm, tháng, ngày), ngày nhận đã nhập trên web.

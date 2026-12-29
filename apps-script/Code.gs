@@ -48,7 +48,9 @@ function duocPhep_(moi) {
   var c = CacheService.getScriptCache(), cu = moi ? null : c.get('NGUOI');
   if (cu) return JSON.parse(cu);
   var sh = file_().getSheetByName(SHEET_NGUOI), ds = {};
-  if (sh) sh.getDataRange().getValues().slice(1).forEach(function (h) { var e = dang_(h[0]); if (e && h[1] === true) ds[e] = 1; });
+  if (!sh) throw new Error('Không đọc được sheet ' + SHEET_NGUOI + '. Hãy thử lại.'); // báo lỗi, không coi là mọi người đều bị chặn
+  sh.getDataRange().getValues().slice(1).forEach(function (h) { var e = dang_(h[0]); if (e && h[1] === true) ds[e] = 1; });
+  if (!Object.keys(ds).length) return ds; // danh sách trống thì đọc lại ở lần sau, không nhớ tạm
   c.put('NGUOI', JSON.stringify(ds), 60);
   return ds;
 }
@@ -124,7 +126,7 @@ function doPost(e) {
     if (b.action === 'xinma') return tra_(xinMa_(b));
     if (b.action === 'dangnhap') return tra_(dangNhap_(b));
     var toi = nguoi_(b.tk);
-    if (!toi) return tra_({ ok: false, error: 'CAN_DANG_NHAP' });
+    if (!toi) return tra_({ ok: false, error: 'CAN_DANG_NHAP', ly: p.getProperty('TK_' + bam_(b.tk || '')) ? 'chan' : 'phien' });
     if (b.action === 'dangxuat') { p.deleteProperty('TK_' + bam_(b.tk)); return tra_({ ok: true }); }
     if (b.action === 'list') return tra_({ ok: true, samples: danhSach_(), links: JSON.parse(p.getProperty('LINKS') || '{}') });
     if (b.action === 'dashboard') return tra_(tongHop_(JSON.parse(p.getProperty('LINKS') || '{}')));

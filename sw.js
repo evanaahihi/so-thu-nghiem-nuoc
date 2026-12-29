@@ -1,6 +1,6 @@
 /* Cho phép cài web như ứng dụng. Có mạng: luôn lấy bản mới nhất. Mất mạng: mở bản đã tải lần trước.
    Không giữ dữ liệu từ Google Sheet; phần đó app.js tự lo. */
-const KHO = "so-nuoc-2";
+const KHO = "so-nuoc-3";
 const VO = ["index.html", "sulfua.html", "clorua.html", "clo-du.html", "coliform.html", "do-cung.html", "sunfat.html", "chat-hoat-dong-be-mat.html", "phenol.html", "florua.html", "manifest.webmanifest",
   ...["style.css", "config.js", "chitieu.js", "tinhtoan.js", "bieu-mau.js", "phieu.js", "so-viec.js", "nguoi.js", "dashboard.js", "app.js", "icon-192.png"].map(f => "assets/" + f)];
 const NGOAI = ["fonts.googleapis.com", "fonts.gstatic.com", "cdn.jsdelivr.net"];

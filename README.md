@@ -34,6 +34,8 @@ Sau khi sửa `Code.gs`: **Triển khai > Quản lý các bản triển khai**, 
 
 Mỗi tài khoản tự đặt tên và ảnh đại diện (sheet **HỒ SƠ**). Chat có một phòng chung và tin riêng giữa hai người (sheet **TIN NHẮN**); hai sheet tự tạo khi dùng lần đầu. Web chỉ trả tin riêng cho hai người trong cuộc, nhưng ai mở được Google Sheet đều đọc được mọi tin.
 
+Ảnh gửi trong chat được thu nhỏ rồi lưu ở một file Google Sheet riêng tên **Ảnh chat - Sổ thử nghiệm nước**, tự tạo trong Drive của chủ dự án khi có ảnh đầu tiên (ID nằm ở thuộc tính tập lệnh `FILE_ANH`). Đừng xoá file này.
+
 ## Cài như ứng dụng
 
 Bấm **Cài ứng dụng** trên web (hoặc trong Safari trên iPhone, iPad: **Chia sẻ > Thêm vào MH chính**). `sw.js` luôn lấy bản mới khi có mạng và mở bản đã tải khi mất mạng. Thêm trang hoặc file mới thì ghi vào danh sách `VO` trong `sw.js`.

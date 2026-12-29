@@ -73,17 +73,17 @@
   }
 
   /* ---------- Khung trang ---------- */
-  const MUC = ["mau", "chi-tieu", "danh-sach", "xong", "chua", "phan-tich", "lich", "gio", "bao-cao", "viec"];
+  const MUC = ["mau", "chi-tieu", "danh-sach", "xong", "chua", "phan-tich", "lich", "gio", "bao-cao", "viec", "chat", "ho-so"];
   const muc = () => ct ? "" : ({ "ket-qua": "danh-sach" })[location.hash.slice(1)] || (MUC.includes(location.hash.slice(1)) ? location.hash.slice(1) : "mau");
   function khung() {
     const l = (k, ten, href) => `<a data-muc="${k}" href="${href}"><span>${ten}</span><b class="so"></b></a>`, nha = h => (ct ? "index.html" : "") + "#" + h;
     const nhom = (k, ten, trong) => `<section data-nhom="${k}"><button data-viec="bung" aria-expanded="false" aria-controls="nhom-${k}">${ten}</button><div class="bung" id="nhom-${k}"><div>${trong}</div></div></section>`;
     document.body.classList.add("comenu");
-    document.body.insertAdjacentHTML("afterbegin", `<header class="dau"><button class="nut" data-viec="menu" aria-expanded="false" aria-controls="ben">Menu</button><b>${ct ? ct.tenDay : "Sổ thử nghiệm nước"}</b></header><div class="man" data-viec="menu"></div>
+    document.body.insertAdjacentHTML("afterbegin", `<header class="dau"><button class="nut" data-viec="menu" aria-expanded="false" aria-controls="ben">Menu</button><b>${ct ? ct.tenDay : "Sổ thử nghiệm nước"}</b><a class="nut" id="chatdau" href="${nha("chat")}" hidden></a></header><div class="man" data-viec="menu"></div>
       <nav class="ben" id="ben" aria-label="Menu chính"><a class="hieu" href="index.html">Sổ thử nghiệm nước</a><div class="ds-muc">
       ${nhom("tq", "Tổng quan", l("mau", "SL mẫu tổng", nha("mau")) + l("chi-tieu", "SL theo chỉ tiêu", nha("chi-tieu")) + l("danh-sach", "Bảng danh sách mẫu", nha("danh-sach")) + `<div class="con">${l("xong", "Mẫu đã hoàn thành", nha("xong")) + l("chua", "Mẫu chưa hoàn thành", nha("chua"))}</div>`)}
       ${nhom("pt", "Phân tích &amp; Báo cáo", l("phan-tich", "Tất cả chỉ tiêu", nha("phan-tich")) + Object.values(CT).map(c => l(c.id, c.ten, c.page)).join(""))}
-      <div class="le">${l("lich", "Lịch theo tháng", nha("lich")) + l("gio", "Giờ làm việc", nha("gio")) + l("bao-cao", "Báo cáo công việc", nha("bao-cao")) + l("viec", "Task &amp; note", nha("viec"))}</div></div>
+      <div class="le">${l("lich", "Lịch theo tháng", nha("lich")) + l("gio", "Giờ làm việc", nha("gio")) + l("bao-cao", "Báo cáo công việc", nha("bao-cao")) + l("viec", "Task &amp; note", nha("viec")) + l("chat", "Chat", nha("chat"))}</div></div><div id="toi"></div>
       ${daCai ? "" : '<button class="nut" data-viec="cai">Cài ứng dụng</button>'}<button class="nut" data-viec="ketnoi">Kết nối</button></nav><main id="chinh"><p class="phu">Đang tải danh sách mẫu…</p><div class="cho-tai"></div><div class="cho-tai cao"></div></main><div id="chan"></div><dialog id="hop"></dialog>`);
     const nho = kho.get("lab.menu"); if (nho) Object.keys(nho).forEach(k => bung(k, nho[k])); else bung("tq", true);
     moNhom(); tabs(); const dgo = $("#ben [aria-current]"), khu = $(".ds-muc"); if (dgo) khu.scrollTop = dgo.getBoundingClientRect().bottom - khu.getBoundingClientRect().bottom + 60;
@@ -96,10 +96,11 @@
     if (bang) { const x = bang.mau.filter(m => { const v = Object.values(m.cts); return v.length && v.every(Boolean); }).length; so["danh-sach"] = bang.mau.length; so.xong = x; so.chua = bang.mau.length - x; }
     so.viec = Object.values(kho.get("lab.so") || {}).filter(x => x.loai === "viec" && x.kieu !== "note" && !x.xoa && !x.xong).length || "";
     if (duLieu) { so["phan-tich"] = duLieu.samples.reduce((a, m) => a + Object.values(CT).filter(c => m.cts.includes(c.cot)).length, 0); Object.values(CT).forEach(c => { so[c.id] = cho(c.id).length; }); }
+    if (window.NGUOI) so.chat = NGUOI.chuaDoc() || "";
     const dang = ct ? ct.id : muc();
     document.querySelectorAll("[data-muc]").forEach(a => {
       const k = a.dataset.muc, b = a.querySelector(".so"), n = so[k] === undefined ? "" : so[k];
-      b.textContent = n; b.classList.toggle("khong", n === 0); b.title = n === "" ? "" : ["mau", "danh-sach", "xong", "chua"].includes(k) ? n + " mẫu" : k === "viec" ? n + " task chưa xong" : n + " đang chờ";
+      b.textContent = n; b.classList.toggle("khong", n === 0); b.title = n === "" ? "" : ["mau", "danh-sach", "xong", "chua"].includes(k) ? n + " mẫu" : k === "viec" ? n + " task chưa xong" : k === "chat" ? n + " tin chưa đọc" : n + " đang chờ";
       if (k === dang) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
   }
@@ -515,7 +516,7 @@
       if (o1) { await goi("xinma", { email: gt }); nhoCua.set({ email: gt, luc: Date.now() }); return veCua(); }
       const r = await goi("dangnhap", { email: nhoCua.get().email, ma: gt });
       if (!kho.set("lab.caidat", { url: caiDat().url, tk: r.tk, email: r.email })) return bao("Trình duyệt đang chặn lưu dữ liệu nên không giữ được đăng nhập. Hãy tắt chế độ ẩn danh.");
-      nhoCua.set({}); $("#cua").remove(); document.body.classList.remove("khoacua"); tenNut(); moTrang();
+      nhoCua.set({}); try { sessionStorage.setItem("lab.moivao", "1"); } catch (_) { } $("#cua").remove(); document.body.classList.remove("khoacua"); tenNut(); moTrang();
     } catch (x) { bao(x instanceof TypeError || x instanceof SyntaxError ? "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại." : x.message); }
     finally { nut.disabled = false; nut.textContent = chu; }
   });
@@ -528,10 +529,11 @@
   const dungTrang = () => { if (ct) { veMeMoi(); if (!st) st = hopSt(kho.get(KHOA) || {}); dongBo(); } tabs(); ct ? trangChiTieu() : trangChu(); };
   async function ve() { if (await tai()) dungTrang(); dongBoSo(); dongBoPhieu(); }
   const dongBoSo = () => { if (window.SO && !ct) SO.dongBo({ goi, laThu, e, hop, hien, muc, doiMuc: () => tabs(), CT, duLieu, homNay: homNay() }); };
+  const batNguoi = () => { if (window.NGUOI) NGUOI.bat({ goi, laThu, caiDat, e, hop, hien, muc, doiMuc: () => tabs(), nha: h => (ct ? "index.html" : "") + "#" + h }); };
   async function moTrang() {
     if (!laThu() && !coQuyen()) { try { await goi("chedo", {}); return moCua(); } catch (x) { if (x.message !== "SAI_MA") return moCua("Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại."); } }
-    dongBoSo(); setTimeout(dongBoPhieu, 0);
-    const co = tuDem(); if (co) dungTrang();
+    batNguoi(); dongBoSo(); setTimeout(dongBoPhieu, 0);
+    const co = tuDem(); if (co || window.NGUOI && NGUOI.co(muc())) dungTrang();
     const cu = JSON.stringify(duLieu);
     if (!await tai()) return;
     if (co && JSON.stringify(duLieu) === cu) return tabs();
@@ -557,7 +559,7 @@
       botblank: () => { st.blanks.pop(); luu(); trangChiTieu(); },
       xoa: () => hop(`<h2>Xoá số đã nhập?</h2><p>Toàn bộ số liệu đang nhập dở của ${ct.tenDay} trên máy này sẽ mất. Google Sheet không thay đổi.</p><div class="hang"><button class="nut" data-viec="dong">Giữ lại</button><button class="nut chinh" data-viec="xoathat">Xoá số đã nhập</button></div>`),
       xoathat: () => { kho.del(KHOA); st = moiMe(); dongBo(); $("#hop").close(); trangChiTieu(); },
-      dangxuat: async () => { b.disabled = true; try { await goi("dangxuat", {}); } catch (_) { } moCua(); },
+      dangxuat: async () => { b.disabled = true; try { await goi("dangxuat", {}); } catch (_) { } kho.del("lab.chat"); moCua(); },
       luuketnoi: () => {
         const u = window.API_URL ? "" : $("#kurl").value.trim();
         if (u && !/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)) { $("#loigui").innerHTML = '<div class="bao loi">URL phải bắt đầu bằng https://script.google.com/ và kết thúc bằng /exec.</div>'; return; }
@@ -582,5 +584,7 @@
   document.addEventListener("focusout", ev => { const t = ev.target; if (t.dataset.dien && !t.textContent.trim()) t.textContent = t.dataset.goc; });
   document.addEventListener("keydown", ev => { if (ev.target.dataset && ev.target.dataset.dien && ev.key === "Enter") { ev.preventDefault(); ev.target.blur(); } });
   document.addEventListener("keydown", ev => { if (ev.key === "Escape" && document.body.classList.contains("momenu")) { menu(false); $('.dau [data-viec="menu"]').focus(); } });
-  khung(); tenNut(); moTrang();
+  /* Hồ sơ và chat có ở mọi trang; tải lỗi thì phần còn lại vẫn chạy */
+  const ng = document.createElement("script"); ng.src = "assets/nguoi.js"; ng.onload = ng.onerror = moTrang;
+  khung(); tenNut(); document.head.append(ng);
 })();

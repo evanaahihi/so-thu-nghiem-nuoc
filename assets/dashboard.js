@@ -12,6 +12,7 @@
   const nhanTT = m => { const d = dem(m); return !d.tong ? '<span class="tag chua">Chưa có chỉ tiêu</span>' : d.xong === d.tong ? '<span class="tag dat">Đã xong</span>' : `<span class="tag cho">Còn ${d.tong - d.xong}/${d.tong}</span>`; };
 
   function khung() {
+    if (window.NGUOI && NGUOI.co(c.muc())) { NGUOI.ve(goc, c); return; }
     if (window.SO && SO.co(c.muc())) { SO.ve(goc, c); return; }
     const co = c.duLieu && c.duLieu.bang, ds = co ? mau() : [], m = muc();
     const so = !c.duLieu ? "" : m === "phan-tich" ? `${c.duLieu.samples.reduce((a, s) => a + cts().filter(x => s.cts.includes(x.cot)).length, 0)} phép thử đang chờ` : !co ? "" : m === "mau" ? `${ds.length} mẫu trong Google Sheet, ${ds.filter(xongHet).length} mẫu đã xong` : `${ds.filter(xongHet).length}/${ds.length} mẫu đã xong hết chỉ tiêu`;

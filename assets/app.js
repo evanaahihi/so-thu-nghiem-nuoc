@@ -576,7 +576,7 @@
       botblank: () => { st.blanks.pop(); luu(); trangChiTieu(); },
       xoa: () => hop(`<h2>Xoá số đã nhập?</h2><p>Toàn bộ số liệu đang nhập dở của ${ct.tenDay} trên máy này sẽ mất. Google Sheet không thay đổi.</p><div class="hang"><button class="nut" data-viec="dong">Giữ lại</button><button class="nut chinh" data-viec="xoathat">Xoá số đã nhập</button></div>`),
       xoathat: () => { kho.del(KHOA); st = moiMe(); dongBo(); $("#hop").close(); trangChiTieu(); },
-      dangxuat: async () => { b.disabled = true; try { await goi("dangxuat", {}); } catch (_) { } kho.del("lab.chat"); moCua("", 1); },
+      dangxuat: async () => { b.disabled = true; try { await goi("dangxuat", {}); } catch (_) { } kho.del("lab.chat"); if (window.caches) caches.delete("lab-anh").catch(() => { }); moCua("", 1); },
       luuketnoi: () => {
         const u = window.API_URL ? "" : $("#kurl").value.trim();
         if (u && !/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)) { $("#loigui").innerHTML = '<div class="bao loi">URL phải bắt đầu bằng https://script.google.com/ và kết thúc bằng /exec.</div>'; return; }

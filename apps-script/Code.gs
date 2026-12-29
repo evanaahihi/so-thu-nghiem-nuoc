@@ -123,12 +123,15 @@ function doPost(e) {
     if (b.action === 'chedo') return tra_({ ok: true, email: true });
     if (b.action === 'xinma') return tra_(xinMa_(b));
     if (b.action === 'dangnhap') return tra_(dangNhap_(b));
-    if (!nguoi_(b.tk)) return tra_({ ok: false, error: 'CAN_DANG_NHAP' });
+    var toi = nguoi_(b.tk);
+    if (!toi) return tra_({ ok: false, error: 'CAN_DANG_NHAP' });
     if (b.action === 'dangxuat') { p.deleteProperty('TK_' + bam_(b.tk)); return tra_({ ok: true }); }
     if (b.action === 'list') return tra_({ ok: true, samples: danhSach_(), links: JSON.parse(p.getProperty('LINKS') || '{}') });
     if (b.action === 'dashboard') return tra_(tongHop_(JSON.parse(p.getProperty('LINKS') || '{}')));
     if (b.action === 'so') return tra_(so_(b.items || []));
     if (b.action === 'luu') return tra_(daLuu_(b));
+    if (b.action === 'hoso') return tra_(hoSo_(toi, b));
+    if (b.action === 'chat') return tra_(chat_(toi, b));
     if (b.action === 'complete') return tra_(hoanThanh_(b));
     return tra_({ ok: false, error: 'Yêu cầu không hợp lệ' });
   } catch (x) { return tra_({ ok: false, error: String(x.message || x) }); }
@@ -354,6 +357,93 @@ function daLuu_(b) {
     } finally { khoa.releaseLock(); }
   }
   return { ok: true, khac: khac, ds: doc().filter(function (h) { return h[0] && h[1] === ct; }).map(tom) };
+}
+
+/* ---------- Hồ sơ và chat ---------- */
+/** Người gửi luôn lấy theo phiên đăng nhập (toi), không theo dữ liệu gửi lên. Tin riêng chỉ trả về cho hai người trong cuộc. */
+var HOSO = { ten: 'HỒ SƠ', dau: ['EMAIL', 'TÊN', 'CẬP NHẬT', 'ẢNH'] };
+var TIN = { ten: 'TIN NHẮN', dau: ['ID', 'LÚC GỬI', 'TỪ', 'ĐẾN', 'NỘI DUNG', 'SỐ GỬI', 'MỐC'], doc: 1000, dau0: 300 };
+function moSheet_(x) {
+  var ss = file_(), sh = ss.getSheetByName(x.ten);
+  if (!sh) { sh = ss.insertSheet(x.ten, ss.getSheets().length); sh.getRange(1, 1, 1, x.dau.length).setValues([x.dau]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  return sh;
+}
+/** Mọi người đang được phép vào, kèm tên và ảnh. */
+function moiNguoi_() {
+  var sh = file_().getSheetByName(HOSO.ten), hs = {};
+  if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues().forEach(function (h) { hs[dang_(h[0])] = { ten: String(h[1]), anh: String(h[3]) }; });
+  return Object.keys(duocPhep_()).sort().map(function (e) { var x = hs[e] || {}; return { e: e, ten: x.ten || '', anh: x.anh || '' }; });
+}
+/** Đổi khi có người sửa hồ sơ hoặc danh sách người dùng thay đổi, để máy chỉ tải lại ảnh khi cần. */
+function banHoSo_() {
+  var c = CacheService.getScriptCache(), v = c.get('HOSO');
+  if (!v) { v = String(Date.now()); c.put('HOSO', v, 21600); }
+  return v + '.' + bam_(Object.keys(duocPhep_()).sort().join()).slice(0, 10);
+}
+function hoSo_(toi, b) {
+  var ten = String(b.ten || '').replace(/[\s\u0000-\u001f\u200b-\u200f\u202a-\u202e]+/g, ' ').trim(), anh = b.anh;
+  if (!ten || ten.length > 60) throw new Error('Tên cần có từ 1 đến 60 ký tự.');
+  if (anh !== undefined && anh !== '' && !(typeof anh === 'string' && anh.length <= 40000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/]+=*$/.test(anh))) throw new Error('Ảnh không đúng định dạng.');
+  var k = khoaDN_();
+  try {
+    var sh = moSheet_(HOSO), n = sh.getLastRow(), hang = 0;
+    if (n > 1) sh.getRange(2, 1, n - 1, 1).getValues().forEach(function (h, i) { if (dang_(h[0]) === toi) hang = i + 2; });
+    if (!hang) { hang = n + 1; sh.getRange(hang, 1).setValue(chu_(toi)); }
+    sh.getRange(hang, 2, 1, 2).setValues([[chu_(ten), new Date()]]);
+    if (anh !== undefined) sh.getRange(hang, 4).setValue(anh);
+    SpreadsheetApp.flush();
+    CacheService.getScriptCache().put('HOSO', String(Date.now()), 21600);
+  } finally { k.releaseLock(); }
+  return { ok: true, toi: toi, hsv: banHoSo_(), nguoi: moiNguoi_() };
+}
+function docTin_(sh) {
+  var n = sh ? sh.getLastRow() : 0, dau = Math.max(2, n - TIN.doc + 1);
+  return n < 2 ? [] : sh.getRange(dau, 1, n - dau + 1, 7).getValues().map(function (h, i) { return { r: dau + i, id: String(h[0]), tu: String(h[2]), den: String(h[3]), nd: String(h[4]), l: +h[5] || 0, m: +h[6] || 0 }; });
+}
+function chat_(toi, b) {
+  var c = CacheService.getScriptCache(), p = PropertiesService.getScriptProperties(), duoc = duocPhep_(), gui = b.gui || [], thu = b.thu || [], sau = +b.sau || 0, loi = [], ds = null;
+  if (!Array.isArray(gui) || !Array.isArray(thu) || gui.length > 10 || thu.length > 10 || gui.some(function (x) { return !x || !/^[a-z0-9]{8,30}$/.test(x.id) || typeof x.nd !== 'string'; })) throw new Error('Dữ liệu gửi lên chưa đúng');
+  // Đã đọc đến đâu ở từng phòng. Người mới không phải thấy toàn bộ tin cũ của phòng chung là chưa đọc.
+  var kd = 'DOC_' + bam_(toi), cu = p.getProperty(kd), doc = cu ? JSON.parse(cu) : { chung: Date.now() };
+  if (b.doc && typeof b.doc === 'object') Object.keys(b.doc).forEach(function (k) { var v = +b.doc[k]; if ((k === 'chung' || duoc[k]) && v > (doc[k] || 0) && v <= Date.now() + 6e4) doc[k] = v; });
+  if (JSON.stringify(doc) !== cu) p.setProperty(kd, JSON.stringify(doc));
+  if (gui.length || thu.length) {
+    var k = khoaDN_();
+    try {
+      var sh = moSheet_(TIN); ds = docTin_(sh);
+      var moc = Math.max(Date.now(), ds.reduce(function (a, x) { return Math.max(a, x.m); }, 0) + 1), them = [];
+      gui.forEach(function (x) {
+        var nd = x.nd.trim(), den = String(x.den);
+        if (ds.some(function (y) { return y.id === x.id; })) return; // gửi lại do mất mạng thì không ghi trùng
+        if (!nd || nd.length > 1900) return loi.push({ id: x.id, loi: 'Tin trống hoặc dài quá 1900 ký tự' });
+        if (den !== 'chung' && (!duoc[den] || den === toi)) return loi.push({ id: x.id, loi: 'Người nhận không còn được cấp quyền' });
+        var t = { r: sh.getLastRow() + 1 + them.length, id: x.id, tu: toi, den: den, nd: nd, l: moc, m: moc++ };
+        them.push([chu_(t.id), new Date(t.l), chu_(toi), chu_(den), chu_(nd), t.l, t.m]); ds.push(t);
+      });
+      if (them.length) sh.getRange(sh.getLastRow() + 1, 1, them.length, 7).setValues(them);
+      thu.forEach(function (id) {
+        var t = ds.filter(function (y) { return y.id === id && y.tu === toi; })[0];
+        if (!t || !t.nd) return;
+        t.nd = ''; t.m = moc++;
+        sh.getRange(t.r, 5).setValue(''); sh.getRange(t.r, 7).setValue(t.m);
+      });
+      SpreadsheetApp.flush();
+      c.put('TIN', String(moc - 1), 21600);
+    } finally { k.releaseLock(); }
+  }
+  // Không có tin mới thì trả lời ngay, không mở Sheet
+  var moi = +c.get('TIN') || 0, ra = [];
+  if (ds || !moi || sau < moi) {
+    ds = ds || docTin_(file_().getSheetByName(TIN.ten));
+    var cao = ds.reduce(function (a, x) { return Math.max(a, x.m); }, 0);
+    if (!moi) c.put('TIN', String(cao || 1), 300);
+    ra = ds.filter(function (x) { return x.m > sau && (x.den === 'chung' || x.tu === toi || x.den === toi); });
+    if (!sau) ra = ra.slice(-TIN.dau0);
+    sau = Math.max(sau, cao);
+  }
+  var hsv = banHoSo_(), kq = { ok: true, toi: toi, sau: sau, doc: doc, loi: loi, hsv: hsv, tin: ra.map(function (x) { return { id: x.id, l: x.l, tu: x.tu, den: x.den, nd: x.nd, x: x.nd ? 0 : 1 }; }) };
+  if (b.hsv !== hsv) kq.nguoi = moiNguoi_();
+  return kq;
 }
 
 /** Chữ luôn lưu dạng văn bản, để ô bắt đầu bằng = + - @ không thành công thức. */
